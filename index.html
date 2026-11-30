@@ -23,7 +23,7 @@
       border: 4px solid #6b3b14;
     }
     .piece-token {
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.75);
       user-select: none;
     }
@@ -37,10 +37,10 @@
       box-shadow: 0 0 0 3px #38bdf8, 0 0 14px rgba(56, 189, 248, 0.7) !important;
     }
     @keyframes tabFadeIn {
-      from { opacity: 0; transform: translateY(3px); }
+      from { opacity: 0.35; transform: translateY(2px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .board-smooth-enter { animation: tabFadeIn 0.16s ease-out; }
+    .board-smooth-enter { animation: tabFadeIn 0.12s ease-out; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -51,44 +51,44 @@
 <body class="antialiased selection:bg-amber-500 selection:text-stone-950">
 
   <!-- THANH THÔNG BÁO TOAST -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+  <div id="toastContainer" class="fixed top-3 right-3 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-1.5rem)] pointer-events-none"></div>
 
   <!-- HEADER + THANH CHỌN 14 TAB GAME (2 DÒNG GỌN TRÊN CẢ ĐT & PC) -->
   <header class="border-b border-amber-900/40 bg-stone-950/90 backdrop-blur-md sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col gap-2">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2 flex flex-col gap-1.5 sm:gap-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-red-700 flex items-center justify-center shadow-lg border border-amber-300/40">
-            <span id="headerEmblem" class="hanzi text-lg font-black text-amber-50">帥</span>
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-500 to-red-700 flex items-center justify-center shadow-lg border border-amber-300/40 shrink-0">
+            <span id="headerEmblem" class="hanzi text-base sm:text-lg font-black text-amber-50">帥</span>
           </div>
-          <div>
-            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-amber-100 flex items-center gap-1.5 flex-wrap">
+          <div class="min-w-0">
+            <h1 class="text-xs sm:text-lg font-extrabold tracking-tight text-amber-100 flex items-center gap-1.5 flex-wrap">
               <span data-i18n="appTitle">Cổng Game Trí Tuệ Web3</span>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">CORE PvP & AI</span>
+              <span class="hidden sm:inline text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">CORE PvP & AI</span>
             </h1>
-            <p class="text-[11px] text-stone-400" data-i18n="appSubtitle">14 trò chơi • Cược CORE tự do • Đồng hồ liền bàn • Chat trực tiếp</p>
+            <p class="hidden sm:block text-[11px] text-stone-400" data-i18n="appSubtitle">14 trò chơi • Cược CORE tự do • Đồng hồ liền bàn • Chat trực tiếp</p>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           <button id="soundToggleBtn" onclick="toggleSound()" title="Bật / Tắt âm thanh"
-            class="px-2.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-bold text-amber-300 transition active:scale-95">
+            class="px-2 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-bold text-amber-300 transition active:scale-95">
             🔊
           </button>
 
           <button id="langToggleBtn" onclick="toggleLanguage()"
-            class="px-2.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-extrabold text-sky-300 transition active:scale-95">
+            class="px-2 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-extrabold text-sky-300 transition active:scale-95">
             🇻🇳 VI
           </button>
 
           <!-- TÁCH RIÊNG 2 NÚT: DEMO VÀ CORE VAULT -->
           <div class="flex items-center gap-1 bg-stone-900/95 p-1 rounded-xl border border-stone-700">
             <button id="demoModeBtn" onclick="selectMode('demo')"
-              class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-stone-950 shadow transition active:scale-95">
+              class="px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold bg-emerald-500 text-stone-950 shadow transition active:scale-95">
               🧪 Demo
             </button>
             <button id="vaultModeBtn" onclick="selectMode('vault')"
-              class="px-2.5 py-1 rounded-lg text-xs font-bold text-amber-200 hover:bg-stone-800 transition active:scale-95">
+              class="px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold text-amber-200 hover:bg-stone-800 transition active:scale-95">
               ⛓️ Core Vault
             </button>
           </div>
@@ -98,15 +98,15 @@
             <span id="walletBalance" class="font-bold text-emerald-300">125.00 CORE</span>
           </div>
           <button id="connectWalletBtn" onclick="connectWallet()"
-            class="px-3 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-stone-950 shadow-lg shadow-amber-900/30 transition active:scale-95">
+            class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-stone-950 shadow-lg shadow-amber-900/30 transition active:scale-95">
             Kết Nối Ví CORE
           </button>
         </div>
       </div>
 
       <!-- THANH CHỌN 14 TAB GAME — LUÔN GIỮ ĐÚNG 2 DÒNG (TRÊN ĐT TRƯỢT NGANG GỌN, TRÊN PC LƯỚI 7 CỘT) -->
-      <nav id="gameTabsBar" class="flex flex-col gap-1.5 bg-stone-900/90 p-1.5 rounded-xl border border-stone-800">
-        <div class="flex md:grid md:grid-cols-7 gap-1.5 overflow-x-auto md:overflow-visible no-scrollbar">
+      <nav id="gameTabsBar" class="flex flex-col gap-1 sm:gap-1.5 bg-stone-900/90 p-1.5 rounded-xl border border-stone-800">
+        <div class="flex md:grid md:grid-cols-7 gap-1 sm:gap-1.5 overflow-x-auto md:overflow-visible no-scrollbar">
           <button id="gameTab_xiangqi" onclick="switchGameType('xiangqi')" class="py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow transition whitespace-nowrap shrink-0 md:shrink md:truncate">🏮 Cờ Tướng</button>
           <button id="gameTab_chess" onclick="switchGameType('chess')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">♛ Cờ Vua</button>
           <button id="gameTab_caro" onclick="switchGameType('caro')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">⭕ Cờ Caro</button>
@@ -115,7 +115,7 @@
           <button id="gameTab_go9" onclick="switchGameType('go9')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">⚪ Cờ Vây (9×9)</button>
           <button id="gameTab_checkers" onclick="switchGameType('checkers')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🔴 Cờ Đam</button>
         </div>
-        <div class="flex md:grid md:grid-cols-7 gap-1.5 overflow-x-auto md:overflow-visible no-scrollbar">
+        <div class="flex md:grid md:grid-cols-7 gap-1 sm:gap-1.5 overflow-x-auto md:overflow-visible no-scrollbar">
           <button id="gameTab_ganh" onclick="switchGameType('ganh')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">⚔️ Cờ Gánh</button>
           <button id="gameTab_jungle" onclick="switchGameType('jungle')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🐯 Cờ Thú</button>
           <button id="gameTab_ludo" onclick="switchGameType('ludo')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🎲 Cờ Cá Ngựa</button>
@@ -128,13 +128,63 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <main class="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+
+    <!-- CỘT GIỮA TRÊN MOBILE (order-1 trên ĐT, order-2 trên PC) ĐỂ BÀN CHƠI NỔI BẬT NGAY ĐẦU -->
+    <section class="order-1 lg:order-2 lg:col-span-5 flex flex-col items-center">
+      <div class="w-full rounded-2xl bg-stone-900/85 border border-amber-900/35 p-3 sm:p-4 shadow-xl">
+
+        <!-- THANH TRẠNG THÁI TRẬN ĐẤU + ĐỒNG HỒ ĐẾM NGƯỢC -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-stone-800">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="roomBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-amber-700/40">
+                Chế độ tự do
+              </span>
+              <span id="potBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/40">
+                Quỹ: 0 CORE
+              </span>
+            </div>
+            <p id="turnStatusText" class="text-xs sm:text-sm font-bold text-amber-200 mt-1">
+              Lượt đi: Bên Đỏ (Đỏ đi trước)
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="undoBtn" onclick="undoLastMove()" data-i18n="undoBtn"
+              class="hidden px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-xs font-bold text-amber-200 transition active:scale-95">
+              ↩ Đi lại
+            </button>
+            <div id="timerBox" class="flex flex-col items-center justify-center min-w-[68px] px-2.5 py-1 rounded-xl bg-stone-950 border border-amber-500/40">
+              <span class="text-[10px] uppercase tracking-wider text-stone-400" data-i18n="clockLabel">Đồng hồ</span>
+              <span id="countdownText" class="text-base sm:text-lg font-black text-amber-400 tabular-nums">30s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- VÙNG HIỂN THỊ GAME ĐỘNG (14 TRÒ CHƠI) -->
+        <div id="gameViewport" class="w-full board-smooth-enter"></div>
+
+        <!-- CÁC NÚT HỖ TRỢ CUỐI VÁN / HỦY VÁN CHỊU PHẠT % -->
+        <div class="mt-3.5 pt-3 border-t border-stone-800 flex flex-wrap items-center justify-between gap-2">
+          <button id="rematchBtn" onclick="rematchGame()" data-i18n="rematchBtn"
+            class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-amber-200 border border-stone-700 transition active:scale-95">
+            🔄 Ván Mới
+          </button>
+
+          <button id="forfeitBtn" onclick="requestCancelWithPenalty()" data-i18n="forfeitBtn"
+            class="px-3.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-xs font-bold text-rose-200 border border-rose-700/50 transition active:scale-95">
+            🏳️ Xin Hủy Chơi (Chịu Phạt 20% Cược)
+          </button>
+        </div>
+      </div>
+    </section>
 
     <!-- CỘT TRÁI: QUỸ NHÀ CÁI CHUNG + CHẾ ĐỘ + TẠO PHÒNG + SẢNH CHỜ -->
-    <section class="lg:col-span-4 flex flex-col gap-4">
+    <section class="order-2 lg:order-1 lg:col-span-4 flex flex-col gap-4">
 
       <!-- QUỸ NHÀ CÁI CORE CHUNG -->
-      <div class="rounded-2xl bg-stone-900/85 border border-emerald-700/40 p-4 shadow-xl">
+      <div class="rounded-2xl bg-stone-900/85 border border-emerald-700/40 p-3.5 sm:p-4 shadow-xl">
         <div class="flex items-center justify-between gap-2 mb-1.5">
           <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300" data-i18n="houseVaultTitle">🏦 Quỹ Nhà Cái CORE Chung</span>
           <span class="text-[11px] text-stone-400" data-i18n="vaultBalanceLabel">Số dư quỹ</span>
@@ -159,7 +209,7 @@
       </div>
 
       <!-- CHẾ ĐỘ THI ĐẤU: NGƯỜI / MÁY AI / 2 NGƯỜI -->
-      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl">
+      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-3.5 sm:p-4 shadow-xl">
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300" data-i18n="modeSectionTitle">Chế Độ Thi Đấu</h2>
           <span id="modeBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">PvP Sảnh CORE</span>
@@ -231,7 +281,7 @@
       </div>
 
       <!-- TẠO PHÒNG CƯỢC CORE TỰ DO -->
-      <div id="createRoomCard" class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl">
+      <div id="createRoomCard" class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-3.5 sm:p-4 shadow-xl">
         <div class="flex items-center justify-between mb-3">
           <h2 id="createRoomTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Tạo Phòng Cờ Tướng (x1)</h2>
           <span class="text-[11px] text-rose-300/90 font-medium" data-i18n="penaltyBadge">Hủy ván phạt 20%</span>
@@ -241,14 +291,13 @@
           <div>
             <label class="block text-xs text-stone-400 mb-1" data-i18n="betAmountLabel">Mức cược (CORE)</label>
             <div class="flex gap-2">
-              <input id="betAmountInput" type="number" min="0.1" step="0.1" value="5"
+              <input id="betAmountInput" type="number" min="0.1" step="0.1" value="0.5"
                 class="w-full rounded-xl bg-stone-950 border border-stone-700 px-3 py-2 text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-500" />
             </div>
             <div class="flex gap-1.5 mt-1.5 flex-wrap">
+              <button type="button" onclick="setQuickBet(0.1)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">0.1 CORE</button>
+              <button type="button" onclick="setQuickBet(0.5)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">0.5 CORE</button>
               <button type="button" onclick="setQuickBet(1)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">1 CORE</button>
-              <button type="button" onclick="setQuickBet(5)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">5 CORE</button>
-              <button type="button" onclick="setQuickBet(10)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">10 CORE</button>
-              <button type="button" onclick="setQuickBet(50)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">50 CORE</button>
             </div>
           </div>
 
@@ -271,7 +320,7 @@
       </div>
 
       <!-- DANH SÁCH PHÒNG ĐANG MỞ (SẢNH CHỜ) -->
-      <div id="lobbyCard" class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl flex-1 flex flex-col">
+      <div id="lobbyCard" class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-3.5 sm:p-4 shadow-xl flex-1 flex flex-col">
         <div class="flex items-center justify-between mb-2.5">
           <h2 id="lobbyTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Sảnh Phòng Cờ Tướng Đang Mở</h2>
           <button onclick="renderLobby()" class="text-xs text-amber-400 hover:text-amber-300 underline" data-i18n="refreshBtn">Làm mới</button>
@@ -280,59 +329,9 @@
       </div>
     </section>
 
-    <!-- CỘT GIỮA: BÀN CHƠI + ĐỒNG HỒ + ĐIỀU KHIỂN LƯỢT & HỦY VÁN -->
-    <section class="lg:col-span-5 flex flex-col items-center">
-      <div class="w-full rounded-2xl bg-stone-900/85 border border-amber-900/35 p-3 sm:p-4 shadow-xl">
-
-        <!-- THANH TRẠNG THÁI TRẬN ĐẤU + ĐỒNG HỒ ĐẾM NGƯỢC -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-stone-800">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span id="roomBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-amber-700/40">
-                Chế độ tự do
-              </span>
-              <span id="potBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/40">
-                Quỹ: 0 CORE
-              </span>
-            </div>
-            <p id="turnStatusText" class="text-xs sm:text-sm font-bold text-amber-200 mt-1">
-              Lượt đi: Bên Đỏ (Đỏ đi trước)
-            </p>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button id="undoBtn" onclick="undoLastMove()" data-i18n="undoBtn"
-              class="hidden px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-xs font-bold text-amber-200 transition active:scale-95">
-              ↩ Đi lại
-            </button>
-            <div id="timerBox" class="flex flex-col items-center justify-center min-w-[74px] px-3 py-1.5 rounded-xl bg-stone-950 border border-amber-500/40">
-              <span class="text-[10px] uppercase tracking-wider text-stone-400" data-i18n="clockLabel">Đồng hồ</span>
-              <span id="countdownText" class="text-lg font-black text-amber-400 tabular-nums">30s</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- VÙNG HIỂN THỊ GAME ĐỘNG (14 TRÒ CHƠI) -->
-        <div id="gameViewport" class="w-full board-smooth-enter"></div>
-
-        <!-- CÁC NÚT HỖ TRỢ CUỐI VÁN / HỦY VÁN CHỊU PHẠT % -->
-        <div class="mt-3.5 pt-3 border-t border-stone-800 flex flex-wrap items-center justify-between gap-2">
-          <button id="rematchBtn" onclick="rematchGame()" data-i18n="rematchBtn"
-            class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-amber-200 border border-stone-700 transition active:scale-95">
-            🔄 Ván Mới
-          </button>
-
-          <button id="forfeitBtn" onclick="requestCancelWithPenalty()" data-i18n="forfeitBtn"
-            class="px-3.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-xs font-bold text-rose-200 border border-rose-700/50 transition active:scale-95">
-            🏳️ Xin Hủy Chơi (Chịu Phạt 20% Cược)
-          </button>
-        </div>
-      </div>
-    </section>
-
     <!-- CỘT PHẢI: CHAT TRỰC TIẾP + LỊCH SỬ NƯỚC ĐI -->
-    <section class="lg:col-span-3 flex flex-col gap-4">
-      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl flex flex-col h-[340px]">
+    <section class="order-3 lg:col-span-3 flex flex-col gap-4">
+      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-3.5 sm:p-4 shadow-xl flex flex-col h-[310px] sm:h-[340px]">
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300" data-i18n="chatTitle">Chat Phòng Đấu</h2>
           <span class="text-[11px] text-emerald-400 font-semibold">● Online</span>
@@ -341,7 +340,7 @@
         <div id="chatMessages" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs mb-2.5">
           <div class="p-2 rounded-xl bg-stone-950/80 border border-stone-800/80 text-stone-300">
             <span class="font-bold text-amber-400" data-i18n="systemLabel">Hệ thống:</span>
-            <span data-i18n="welcomeChatMsg">Chào mừng! Quỹ Nhà Cái chung 0x1915...947f đã được gắn ABI Bầu Cua on-chain.</span>
+            <span data-i18n="welcomeChatMsg">Chào mừng! Quỹ Nhà Cái chung 0x1915...947f đã gắn ví OKX/Web3 cho Bầu Cua, Đua Thỏ & 12 Bóng Đèn.</span>
           </div>
         </div>
 
@@ -360,7 +359,7 @@
         </form>
       </div>
 
-      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl flex-1 min-h-[210px] flex flex-col">
+      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-3.5 sm:p-4 shadow-xl flex-1 min-h-[190px] flex flex-col">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2" data-i18n="historyTitle">Lịch Sử Nước Đi</h2>
         <div id="moveHistoryList" class="flex-1 overflow-y-auto space-y-1.5 text-xs text-stone-300 pr-1">
           <p class="text-stone-500 italic" data-i18n="noMovesYet">Chưa có nước đi nào...</p>
@@ -504,7 +503,7 @@
         forfeitBtn: '🏳️ Xin Hủy Chơi (Chịu Phạt 20% Cược)',
         chatTitle: 'Chat Phòng Đấu',
         systemLabel: 'Hệ thống:',
-        welcomeChatMsg: 'Chào mừng! Quỹ Nhà Cái chung 0x1915...947f đã được gắn ABI Bầu Cua on-chain.',
+        welcomeChatMsg: 'Chào mừng! Quỹ Nhà Cái chung 0x1915...947f đã gắn ví OKX/Web3 cho Bầu Cua, Đua Thỏ & 12 Bóng Đèn.',
         quickChat1: 'Hay đấy 👍',
         quickChat2: 'Cẩn thận 🔥',
         quickChat3: 'May mắn 🍀',
@@ -564,7 +563,7 @@
         forfeitBtn: '🏳️ Forfeit (20% Stake Penalty)',
         chatTitle: 'Match Chat',
         systemLabel: 'System:',
-        welcomeChatMsg: 'Welcome! Shared House Vault 0x1915...947f is linked with on-chain Bau Cua ABI.',
+        welcomeChatMsg: 'Welcome! Shared House Vault 0x1915...947f is linked with OKX/Web3 wallet for Bau Cua, Rabbit Race & 12 Bulbs.',
         quickChat1: 'Nice move 👍',
         quickChat2: 'Watch out 🔥',
         quickChat3: 'Good luck 🍀',
@@ -740,7 +739,7 @@
         rolling: false
       },
       lights: { selectedBulbs: [1], unitBet: 0.5, winningBulb: null, spinning: false },
-      rabbit: { pos: [0, 0, 0], racing: false, winnerIdx: null, chosenIdx: 0 }
+      rabbit: { pos: [0, 0, 0], unitBet: 0.5, racing: false, winnerIdx: null, chosenIdx: 0 }
     };
 
     // =========================================================================
@@ -753,15 +752,15 @@
         warn: 'border-rose-500/50 bg-rose-950/95 text-rose-100'
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold shadow-2xl transition-all ${colors[type] || colors.info}`;
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold shadow-2xl transition-all ${colors[type] || colors.info}`;
       el.textContent = msg;
       const container = document.getElementById('toastContainer');
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
         el.style.transform = 'translateX(12px)';
-        setTimeout(() => el.remove(), 220);
-      }, 3400);
+        setTimeout(() => el.remove(), 200);
+      }, 3200);
     }
 
     function shortAddr(addr) {
@@ -826,11 +825,11 @@
 
       if (demoBtn && vaultBtn) {
         if (!state.useRealChain) {
-          demoBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-stone-950 shadow transition active:scale-95';
-          vaultBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-amber-200 hover:bg-stone-800 transition active:scale-95';
+          demoBtn.className = 'px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold bg-emerald-500 text-stone-950 shadow transition active:scale-95';
+          vaultBtn.className = 'px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold text-amber-200 hover:bg-stone-800 transition active:scale-95';
         } else {
-          vaultBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-stone-950 shadow transition active:scale-95';
-          demoBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-300 hover:bg-stone-800 transition active:scale-95';
+          vaultBtn.className = 'px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold bg-amber-500 text-stone-950 shadow transition active:scale-95';
+          demoBtn.className = 'px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold text-emerald-300 hover:bg-stone-800 transition active:scale-95';
         }
       }
 
@@ -869,19 +868,21 @@
       if (targetMode === 'demo') {
         state.useRealChain = false;
         updateWalletUI();
+        renderCurrentGame();
         showToast('Đã chọn chế độ 🧪 Demo (số dư mô phỏng).', 'info');
         return;
       }
       if (targetMode === 'vault') {
         if (!state.walletAddress) {
-          showToast('Hãy kết nối ví CORE để dùng chế độ ⛓️ Core Vault.', 'warn');
+          showToast('Hãy kết nối ví OKX / CORE để dùng chế độ ⛓️ Core Vault.', 'warn');
           connectWallet();
           return;
         }
         state.useRealChain = true;
         updateWalletUI();
         refreshHouseVaultBalance();
-        showToast('Đã chọn chế độ ⛓️ Core Vault (giao dịch qua hợp đồng 0x1915...947f).', 'info');
+        renderCurrentGame();
+        showToast('Đã chọn chế độ ⛓️ Core Vault (giao dịch qua ví & hợp đồng 0x1915...947f).', 'info');
       }
     }
 
@@ -950,6 +951,7 @@
             updateWalletUI();
             await refreshHouseVaultBalance();
             renderLobby();
+            renderCurrentGame();
             showToast(`Đã kết nối ví ${shortAddr(state.walletAddress)} trên Core Mainnet.`, 'success');
             return;
           }
@@ -962,7 +964,33 @@
       updateWalletUI();
       await refreshHouseVaultBalance();
       renderLobby();
+      renderCurrentGame();
       showToast('Không phát hiện ví trình duyệt — đã kích hoạt ví thử nghiệm 0x71C0...9A4F.', 'info');
+    }
+
+    async function sendStakeToHouseVaultOnChain(amountCore, labelText = 'đặt cược') {
+      if (!state.useRealChain || amountCore <= 0) return true;
+      if (!window.ethereum || !window.ethers || !state.walletAddress) {
+        showToast('Hãy kết nối ví OKX / Web3 để ký giao dịch đặt cược trên Core Mainnet.', 'warn');
+        await connectWallet();
+        if (!window.ethereum || !window.ethers || !state.walletAddress) return false;
+      }
+      try {
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        await ensureCoreMainnet(provider);
+        const signer = await provider.getSigner();
+        const contract = new ethers.Contract(HOUSE_CONTRACT_ADDRESS, HOUSE_CONTRACT_ABI, signer);
+        showToast(`Vui lòng xác nhận giao dịch ${labelText} (${amountCore} CORE) trên ví OKX...`, 'info');
+        const tx = await contract.depositFund({ value: ethers.parseEther(Number(amountCore).toFixed(6)) });
+        await tx.wait();
+        const balWei = await provider.getBalance(state.walletAddress);
+        state.realCoreBalance = Number(ethers.formatEther(balWei));
+        await refreshHouseVaultBalance();
+        return true;
+      } catch (err) {
+        showToast('Đã hủy hoặc giao dịch ví thất bại: ' + (err.shortMessage || err.message || ''), 'warn');
+        return false;
+      }
     }
 
     if (window.ethereum) {
@@ -972,6 +1000,7 @@
           state.realCoreBalance = null;
           state.useRealChain = false;
           updateWalletUI();
+          renderCurrentGame();
           return;
         }
         state.walletAddress = accs[0];
@@ -982,6 +1011,7 @@
         } catch (_) {}
         updateWalletUI();
         await refreshHouseVaultBalance();
+        renderCurrentGame();
       });
 
       window.ethereum.on?.('chainChanged', async () => {
@@ -1710,7 +1740,7 @@
     function renderXiangqi(container) {
       const { board, selected } = state.xiangqi;
       container.innerHTML = `
-        <div class="board-wood rounded-2xl p-2.5 sm:p-3 max-w-[430px] mx-auto">
+        <div class="board-wood rounded-2xl p-2 sm:p-3 max-w-[430px] mx-auto">
           <div class="grid grid-cols-9 gap-1">
             ${board.map((row, r) => row.map((cell, c) => {
               const isSel = selected && selected.r === r && selected.c === c;
@@ -1720,7 +1750,7 @@
                 <button onclick="onXiangqiClick(${r}, ${c})"
                   class="aspect-square rounded-lg flex items-center justify-center relative ${isRiver ? 'bg-amber-900/20 border-b border-amber-900/40' : 'bg-amber-100/25 border border-amber-900/25'} hover:bg-amber-200/35 transition">
                   ${cell ? `
-                    <span class="hanzi w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-base sm:text-lg font-black border-2 piece-token ${cell.side === 'red'
+                    <span class="hanzi w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-sm sm:text-lg font-black border-2 piece-token ${cell.side === 'red'
                       ? 'bg-gradient-to-b from-amber-50 to-amber-200 text-red-700 border-red-700'
                       : 'bg-gradient-to-b from-stone-100 to-stone-300 text-stone-900 border-stone-800'} ${isSel ? 'piece-selected' : ''} ${isLast ? 'last-move-ring' : ''}">
                       ${XQ_LABELS[cell.side][cell.type]}
@@ -1859,7 +1889,7 @@
               <button onclick="onChessClick(${r}, ${c})"
                 class="aspect-square flex items-center justify-center ${dark ? 'bg-amber-800/80' : 'bg-amber-100/90'} hover:brightness-105 transition">
                 ${cell ? `
-                  <span class="text-2xl sm:text-3xl leading-none piece-token ${cell.side === 'w' ? 'text-amber-50 drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]' : 'text-stone-950'} ${isSel ? 'piece-selected' : ''}">
+                  <span class="text-xl sm:text-3xl leading-none piece-token ${cell.side === 'w' ? 'text-amber-50 drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]' : 'text-stone-950'} ${isSel ? 'piece-selected' : ''}">
                     ${CHESS_GLYPHS[cell.side][cell.type]}
                   </span>
                 ` : ''}
@@ -2445,28 +2475,28 @@
 
     function renderPikachu(container) {
       const { grid, selected, pairsLeft, hintPair } = state.pikachu;
-      const headerLeft = currentLang === 'en' ? '9×9 Grid • Match pairs' : 'Bàn 9×9 • Ghép cặp thú giống nhau';
-      const headerRight = currentLang === 'en' ? `${pairsLeft}/40 pairs left` : `Còn ${pairsLeft}/40 cặp`;
+      const headerLeft = currentLang === 'en' ? '9×9 Grid • Match pairs' : 'Bàn 9×9 • Ghép cặp thú';
+      const headerRight = currentLang === 'en' ? `${pairsLeft}/40 pairs` : `Còn ${pairsLeft}/40 cặp`;
       const hintBtnText = currentLang === 'en' ? '💡 Hint' : '💡 Gợi ý';
       const shuffleBtnText = currentLang === 'en' ? '🔀 Shuffle' : '🔀 Đảo ô';
 
       container.innerHTML = `
-        <div class="rounded-2xl bg-stone-950/90 border border-sky-700/40 p-2.5 sm:p-3 max-w-[450px] mx-auto">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold mb-2 text-sky-300">
+        <div class="rounded-2xl bg-stone-950/90 border border-sky-700/40 p-2 sm:p-3 max-w-[450px] mx-auto">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold mb-2 text-sky-300">
             <span>${headerLeft}</span>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1">
               <span>${headerRight}</span>
               <button onclick="hintPikachuPair()" class="px-2 py-0.5 rounded bg-sky-900/70 hover:bg-sky-800 text-sky-200 border border-sky-600/40 text-[11px]">${hintBtnText}</button>
               <button onclick="shufflePikachuGrid()" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 border border-stone-600 text-[11px]">${shuffleBtnText}</button>
             </div>
           </div>
-          <div class="grid grid-cols-9 gap-1">
+          <div class="grid grid-cols-9 gap-0.5 sm:gap-1">
             ${grid.map((icon, idx) => {
               const isStar = icon === '⭐';
               const isHint = hintPair && (hintPair[0] === idx || hintPair[1] === idx);
               return `
                 <button onclick="onPikachuClick(${idx})"
-                  class="aspect-square rounded-lg border flex items-center justify-center text-base sm:text-lg transition ${isStar
+                  class="aspect-square rounded-md sm:rounded-lg border flex items-center justify-center text-sm sm:text-lg transition ${isStar
                     ? 'bg-amber-500/25 border-amber-400 text-amber-300 shadow-inner'
                     : selected === idx
                       ? 'bg-sky-500/35 border-amber-300 scale-105 z-10'
@@ -2602,22 +2632,22 @@
     function renderBauCua(container) {
       const { bets, dice, rolling, unitBet } = state.baucua;
       const totalBet = getTotalBauCuaBet();
-      const presets = [0.01, 0.1, 0.5, 1, 5];
-      const unitLabel = currentLang === 'en' ? 'Stake per click:' : 'Giá cược mỗi lần bấm linh vật:';
+      const presets = [0.1, 0.5, 1];
+      const unitLabel = currentLang === 'en' ? 'Stake per click:' : 'Giá cược / lần bấm:';
       const resetLabel = currentLang === 'en' ? 'Reset' : 'Đặt Lại';
       const rollLabel = currentLang === 'en' ? `🎲 Shake Dice (${totalBet.toFixed(2)} CORE)` : `🎲 Xóc Đĩa (${totalBet.toFixed(2)} CORE)`;
 
       container.innerHTML = `
         <div class="rounded-2xl bg-stone-950/90 border border-amber-700/40 p-3 max-w-[430px] mx-auto">
           <div class="flex items-center justify-center gap-3 mb-3">
-            ${dice.map(d => `<div class="w-14 h-14 rounded-2xl bg-amber-100 text-stone-900 flex items-center justify-center text-3xl shadow-inner">${d}</div>`).join('')}
+            ${dice.map(d => `<div class="w-13 h-13 sm:w-14 sm:h-14 p-2 rounded-2xl bg-amber-100 text-stone-900 flex items-center justify-center text-2xl sm:text-3xl shadow-inner">${d}</div>`).join('')}
           </div>
 
           <div class="mb-3 p-2.5 rounded-xl bg-stone-900/90 border border-stone-800">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-xs font-bold text-amber-300">${unitLabel}</span>
               <div class="flex items-center gap-1">
-                <input type="number" min="0.001" step="0.01" value="${unitBet}"
+                <input type="number" min="0.01" step="0.1" value="${unitBet}"
                   onchange="setBauCuaUnitBet(this.value)"
                   class="w-24 rounded-lg bg-stone-950 border border-amber-500/50 px-2 py-1 text-xs font-extrabold text-amber-200 text-right focus:outline-none" />
                 <span class="text-[11px] font-bold text-stone-400">CORE</span>
@@ -2701,7 +2731,7 @@
 
           state.baucua.rolling = true;
           renderCurrentGame();
-          showToast('Vui lòng xác nhận giao dịch playBauCua trên ví Core...', 'info');
+          showToast('Vui lòng xác nhận giao dịch playBauCua trên ví OKX...', 'info');
 
           const tx = await contract.playBauCua(choices, { value: totalWei });
           const receipt = await tx.wait();
@@ -2808,10 +2838,10 @@
       }, 90);
     }
 
-    // --- 13. 12 BÓNG ĐÈN (CHỌN NHIỀU BÓNG CÙNG LÚC, TRÚNG 1 BÓNG ĂN x10) ---
+    // --- 13. 12 BÓNG ĐÈN (CHỌN NHIỀU BÓNG, MỨC CƯỢC 0.1 / 0.5 / 1 / TỰ ĐẶT, BẬT VÍ OKX KHI DÙNG CORE VAULT) ---
     function initLights() {
       state.lights = {
-        selectedBulbs: [1],
+        selectedBulbs: state.lights?.selectedBulbs?.length ? state.lights.selectedBulbs : [1],
         unitBet: state.lights?.unitBet || 0.5,
         winningBulb: null,
         spinning: false
@@ -2854,7 +2884,7 @@
       const count = selectedBulbs.length;
       const totalBet = Number((count * unitBet).toFixed(4));
       const potentialWin = Number((unitBet * 10).toFixed(2));
-      const presets = [0.1, 0.5, 1, 5];
+      const presets = [0.1, 0.5, 1];
 
       const topLeft = currentLang === 'en'
         ? `Pick 1–12 bulbs (${count} selected)`
@@ -2874,22 +2904,22 @@
             <span class="text-emerald-300">${topRight}</span>
           </div>
 
-          <div class="mb-2.5 p-2 rounded-xl bg-stone-900/90 border border-stone-800">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <span class="text-[11px] font-bold text-stone-300">${unitLabel}</span>
+          <div class="mb-2.5 p-2.5 rounded-xl bg-stone-900/90 border border-stone-800">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-stone-300">${unitLabel}</span>
               <div class="flex items-center gap-1">
                 <input type="number" min="0.01" step="0.1" value="${unitBet}"
                   onchange="setLightsUnitBet(this.value)"
-                  class="w-20 rounded-lg bg-stone-950 border border-amber-500/50 px-2 py-0.5 text-xs font-extrabold text-amber-200 text-right focus:outline-none" />
-                <span class="text-[11px] text-stone-400">CORE</span>
+                  class="w-24 rounded-lg bg-stone-950 border border-amber-500/50 px-2 py-1 text-xs font-extrabold text-amber-200 text-right focus:outline-none" />
+                <span class="text-[11px] font-bold text-stone-400">CORE</span>
               </div>
             </div>
             <div class="flex items-center justify-between gap-1.5 flex-wrap">
-              <div class="flex gap-1">
+              <div class="flex gap-1.5">
                 ${presets.map(p => `
                   <button type="button" onclick="setLightsUnitBet(${p})"
-                    class="px-2 py-0.5 rounded text-[11px] font-extrabold ${Math.abs(unitBet - p) < 1e-6 ? 'bg-amber-500 text-stone-950' : 'bg-stone-800 text-stone-200 hover:bg-stone-700'}">
-                    ${p}
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${Math.abs(unitBet - p) < 1e-6 ? 'bg-amber-500 text-stone-950 shadow' : 'bg-stone-800 text-stone-200 hover:bg-stone-700'}">
+                    ${p} CORE
                   </button>
                 `).join('')}
               </div>
@@ -2925,7 +2955,7 @@
       `;
     }
 
-    function spinLightsGame() {
+    async function spinLightsGame() {
       if (state.lights.spinning) return;
       const { selectedBulbs, unitBet } = state.lights;
       if (!selectedBulbs || selectedBulbs.length === 0) {
@@ -2940,7 +2970,13 @@
         return;
       }
 
-      if (totalBet > 0) adjustBalance(-totalBet);
+      if (state.useRealChain && totalBet > 0) {
+        const ok = await sendStakeToHouseVaultOnChain(totalBet, 'cược 12 Bóng Đèn');
+        if (!ok) return;
+      } else if (totalBet > 0) {
+        adjustBalance(-totalBet);
+      }
+
       state.lights.spinning = true;
 
       let steps = 0;
@@ -2959,13 +2995,13 @@
           appendMoveHistory(`12 Bulbs: [${selectedBulbs.join(',')}] → #${winNum}`);
           if (hit) {
             const prize = Number((unitBet * 10).toFixed(2));
-            if (prize > 0) adjustBalance(prize);
+            if (!state.useRealChain && prize > 0) adjustBalance(prize);
             playWinSound();
             openResultModal({
               icon: '🔆',
               title: currentLang === 'en' ? 'Bulb Hit x10!' : 'Trúng Bóng Đèn x10!',
               subtitle: `Bóng về: #${winNum} (trong dàn [${selectedBulbs.join(', ')}])`,
-              payoutText: `+${prize.toFixed(2)} CORE!`
+              payoutText: state.useRealChain ? `Trúng x10 (${prize.toFixed(2)} CORE)` : `+${prize.toFixed(2)} CORE!`
             });
           } else {
             playLoseSound();
@@ -2980,14 +3016,28 @@
       }, 85);
     }
 
-    // --- 14. ĐUA THỎ (PHÂN BIỆT RÕ THỎ TRẮNG / THỎ NÂU / THỎ VÀNG) ---
+    // --- 14. ĐUA THỎ (MỨC CƯỢC 0.1 / 0.5 / 1 / TỰ ĐẶT, BẬT VÍ OKX KHI DÙNG CORE VAULT) ---
     function initRabbit() {
-      state.rabbit = { pos: [0, 0, 0], racing: false, winnerIdx: null, chosenIdx: 0 };
+      state.rabbit = {
+        pos: [0, 0, 0],
+        unitBet: state.rabbit?.unitBet || 0.5,
+        racing: false,
+        winnerIdx: null,
+        chosenIdx: state.rabbit?.chosenIdx ?? 0
+      };
+    }
+
+    function setRabbitUnitBet(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return;
+      state.rabbit.unitBet = Number(num.toFixed(4));
+      renderCurrentGame();
     }
 
     function renderRabbit(container) {
-      const { pos, racing, chosenIdx } = state.rabbit;
-      const bet = getCurrentGameStake();
+      const { pos, racing, chosenIdx, unitBet } = state.rabbit;
+      const bet = Number(unitBet || 0.1);
+      const presets = [0.1, 0.5, 1];
 
       const rabbits = [
         {
@@ -3019,6 +3069,28 @@
 
       container.innerHTML = `
         <div class="rounded-2xl bg-stone-950/90 border border-amber-700/40 p-3 max-w-[430px] mx-auto">
+          <div class="mb-3 p-2.5 rounded-xl bg-stone-900/90 border border-stone-800">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-amber-300">${currentLang === 'en' ? 'Race bet:' : 'Mức cược đua thỏ:'}</span>
+              <div class="flex items-center gap-1">
+                <input type="number" min="0.01" step="0.1" value="${bet}"
+                  onchange="setRabbitUnitBet(this.value)"
+                  class="w-24 rounded-lg bg-stone-950 border border-amber-500/50 px-2 py-1 text-xs font-extrabold text-amber-200 text-right focus:outline-none" />
+                <span class="text-[11px] font-bold text-stone-400">CORE</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${presets.map(p => `
+                <button type="button" onclick="setRabbitUnitBet(${p})"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${Math.abs(bet - p) < 1e-6
+                    ? 'bg-emerald-500 text-stone-950 shadow'
+                    : 'bg-stone-800 hover:bg-stone-700 text-stone-200'}">
+                  ${p} CORE
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
           <div class="grid grid-cols-3 gap-1.5 mb-3">
             ${rabbits.map((rb, idx) => `
               <button onclick="chooseRabbit(${idx})"
@@ -3063,12 +3135,18 @@
       renderCurrentGame();
     }
 
-    function startRabbitRace() {
+    async function startRabbitRace() {
       if (state.rabbit.racing) return;
-      const bet = getCurrentGameStake();
+      const bet = Number(state.rabbit.unitBet || 0.1);
       if (bet > 0 && !validateBetAgainstBalance(bet, 3)) return;
 
-      if (bet > 0) adjustBalance(-bet);
+      if (state.useRealChain && bet > 0) {
+        const ok = await sendStakeToHouseVaultOnChain(bet, 'cược Đua Thỏ');
+        if (!ok) return;
+      } else if (bet > 0) {
+        adjustBalance(-bet);
+      }
+
       state.rabbit.pos = [0, 0, 0];
       state.rabbit.racing = true;
 
@@ -3089,13 +3167,13 @@
 
           if (winIdx === state.rabbit.chosenIdx) {
             const prize = Number((bet * 3).toFixed(2));
-            if (prize > 0) adjustBalance(prize);
+            if (!state.useRealChain && prize > 0) adjustBalance(prize);
             playWinSound();
             openResultModal({
               icon: '🐇',
               title: currentLang === 'en' ? 'Winner x3!' : 'Thắng Đua Thỏ x3!',
               subtitle: labelNames[winIdx],
-              payoutText: `+${prize.toFixed(2)} CORE!`
+              payoutText: state.useRealChain ? `Thắng x3 (${prize.toFixed(2)} CORE)` : `+${prize.toFixed(2)} CORE!`
             });
           } else {
             playLoseSound();
@@ -3111,6 +3189,8 @@
     }
 
     function getCurrentGameStake() {
+      if (state.gameType === 'rabbit') return Number(state.rabbit?.unitBet || 0.1);
+      if (state.gameType === 'lights') return Number((state.lights?.selectedBulbs?.length || 1) * (state.lights?.unitBet || 0.1));
       if (state.activeRoom && state.activeRoom.bet > 0) return state.activeRoom.bet;
       if (state.playMode === 'ai') {
         const v = parseFloat(document.getElementById('aiBetInput')?.value || '0');
@@ -3209,7 +3289,7 @@
         if (moves.length > 0) {
           const pick = moves[Math.floor(Math.random() * moves.length)];
           const p = b[pick.r1][pick.c1];
-          b[pick.r2][c2] = p;
+          b[pick.r2][pick.c2] = p;
           b[pick.r1][pick.c1] = null;
           if (pick.cap) playCaptureSound();
           else playMoveSound();
