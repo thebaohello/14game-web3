@@ -1,0 +1,3259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng Game Trí Tuệ Web3 • 14 Trò Chơi CORE PvP & AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.2/ethers.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1f1611 0%, #0d0a09 65%, #070505 100%);
+      color: #f5f5f4;
+      min-height: 100vh;
+    }
+    .hanzi { font-family: 'Noto Serif SC', serif; }
+    .board-wood {
+      background: linear-gradient(145deg, #e7c288 0%, #d5a35c 50%, #c38c43 100%);
+      box-shadow: inset 0 0 24px rgba(92, 48, 12, 0.38), 0 18px 40px rgba(0, 0, 0, 0.65);
+      border: 4px solid #6b3b14;
+    }
+    .piece-token {
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.75);
+      user-select: none;
+    }
+    .piece-token:active { transform: scale(0.94); }
+    .piece-selected {
+      transform: translateY(-4px) scale(1.1);
+      box-shadow: 0 0 0 3px #facc15, 0 10px 18px rgba(250, 204, 11, 0.55) !important;
+      z-index: 30;
+    }
+    .last-move-ring {
+      box-shadow: 0 0 0 3px #38bdf8, 0 0 14px rgba(56, 189, 248, 0.7) !important;
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .board-smooth-enter { animation: tabFadeIn 0.16s ease-out; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(217, 119, 6, 0.45); border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500 selection:text-stone-950">
+
+  <!-- THANH THÔNG BÁO TOAST -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- HEADER + THANH CHỌN 14 TAB GAME (2 DÒNG GỌN TRÊN CẢ ĐT & PC) -->
+  <header class="border-b border-amber-900/40 bg-stone-950/90 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-red-700 flex items-center justify-center shadow-lg border border-amber-300/40">
+            <span id="headerEmblem" class="hanzi text-lg font-black text-amber-50">帥</span>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-amber-100 flex items-center gap-1.5 flex-wrap">
+              <span data-i18n="appTitle">Cổng Game Trí Tuệ Web3</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">CORE PvP & AI</span>
+            </h1>
+            <p class="text-[11px] text-stone-400" data-i18n="appSubtitle">14 trò chơi • Cược CORE tự do • Đồng hồ liền bàn • Chat trực tiếp</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <button id="soundToggleBtn" onclick="toggleSound()" title="Bật / Tắt âm thanh"
+            class="px-2.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-bold text-amber-300 transition active:scale-95">
+            🔊
+          </button>
+
+          <button id="langToggleBtn" onclick="toggleLanguage()"
+            class="px-2.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs font-extrabold text-sky-300 transition active:scale-95">
+            🇻🇳 VI
+          </button>
+
+          <!-- TÁCH RIÊNG 2 NÚT: DEMO VÀ CORE VAULT -->
+          <div class="flex items-center gap-1 bg-stone-900/95 p-1 rounded-xl border border-stone-700">
+            <button id="demoModeBtn" onclick="selectMode('demo')"
+              class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-stone-950 shadow transition active:scale-95">
+              🧪 Demo
+            </button>
+            <button id="vaultModeBtn" onclick="selectMode('vault')"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold text-amber-200 hover:bg-stone-800 transition active:scale-95">
+              ⛓️ Core Vault
+            </button>
+          </div>
+
+          <div id="walletBadge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone-900 border border-emerald-500/40 text-xs">
+            <span id="chainDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="walletBalance" class="font-bold text-emerald-300">125.00 CORE</span>
+          </div>
+          <button id="connectWalletBtn" onclick="connectWallet()"
+            class="px-3 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-stone-950 shadow-lg shadow-amber-900/30 transition active:scale-95">
+            Kết Nối Ví CORE
+          </button>
+        </div>
+      </div>
+
+      <!-- THANH CHỌN 14 TAB GAME — LUÔN GIỮ ĐÚNG 2 DÒNG (TRÊN ĐT TRƯỢT NGANG GỌN, TRÊN PC LƯỚI 7 CỘT) -->
+      <nav id="gameTabsBar" class="flex flex-col gap-1.5 bg-stone-900/90 p-1.5 rounded-xl border border-stone-800">
+        <div class="flex md:grid md:grid-cols-7 gap-1.5 overflow-x-auto md:overflow-visible no-scrollbar">
+          <button id="gameTab_xiangqi" onclick="switchGameType('xiangqi')" class="py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow transition whitespace-nowrap shrink-0 md:shrink md:truncate">🏮 Cờ Tướng</button>
+          <button id="gameTab_chess" onclick="switchGameType('chess')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">♛ Cờ Vua</button>
+          <button id="gameTab_caro" onclick="switchGameType('caro')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">⭕ Cờ Caro</button>
+          <button id="gameTab_oanquan" onclick="switchGameType('oanquan')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🪨 Ô Ăn Quan</button>
+          <button id="gameTab_othello" onclick="switchGameType('othello')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">⚫ Cờ Lật</button>
+          <button id="gameTab_go9" onclick="switchGameType('go9')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">⚪ Cờ Vây (9×9)</button>
+          <button id="gameTab_checkers" onclick="switchGameType('checkers')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🔴 Cờ Đam</button>
+        </div>
+        <div class="flex md:grid md:grid-cols-7 gap-1.5 overflow-x-auto md:overflow-visible no-scrollbar">
+          <button id="gameTab_ganh" onclick="switchGameType('ganh')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">⚔️ Cờ Gánh</button>
+          <button id="gameTab_jungle" onclick="switchGameType('jungle')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🐯 Cờ Thú</button>
+          <button id="gameTab_ludo" onclick="switchGameType('ludo')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🎲 Cờ Cá Ngựa</button>
+          <button id="gameTab_pikachu" onclick="switchGameType('pikachu')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">⚡ Pikachu (9×9)</button>
+          <button id="gameTab_baucua" onclick="switchGameType('baucua')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🦀 Bầu Cua</button>
+          <button id="gameTab_lights" onclick="switchGameType('lights')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">💡 12 Bóng Đèn</button>
+          <button id="gameTab_rabbit" onclick="switchGameType('rabbit')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate">🐇 Đua Thỏ</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- CỘT TRÁI: QUỸ NHÀ CÁI CHUNG + CHẾ ĐỘ + TẠO PHÒNG + SẢNH CHỜ -->
+    <section class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- QUỸ NHÀ CÁI CORE CHUNG -->
+      <div class="rounded-2xl bg-stone-900/85 border border-emerald-700/40 p-4 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300" data-i18n="houseVaultTitle">🏦 Quỹ Nhà Cái CORE Chung</span>
+          <span class="text-[11px] text-stone-400" data-i18n="vaultBalanceLabel">Số dư quỹ</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 bg-stone-950/90 border border-stone-800 rounded-xl px-3 py-2 mb-2.5">
+          <code id="houseVaultAddressText" class="text-[11px] text-amber-300 truncate">0x1915db8661B56f82368fc309FcaA907e1d11947f</code>
+          <span id="houseContractBalance" class="text-xs font-extrabold text-emerald-400 shrink-0">-- CORE</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="houseDepositInput" type="number" min="0.01" step="0.01" value="1"
+            class="w-24 rounded-xl bg-stone-950 border border-stone-700 px-2.5 py-1.5 text-xs font-bold text-amber-200 focus:outline-none focus:border-emerald-500" />
+          <button onclick="depositToHouseVault()" data-i18n="depositVaultBtn"
+            class="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-extrabold text-xs transition active:scale-95">
+            + Nạp Quỹ
+          </button>
+          <button id="houseWithdrawBtn" onclick="withdrawFromHouseVault()" data-i18n="withdrawVaultBtn"
+            class="py-1.5 px-2.5 rounded-xl bg-stone-800 hover:bg-rose-900/70 border border-stone-700 hover:border-rose-500/50 text-stone-300 hover:text-rose-200 font-bold text-xs transition active:scale-95"
+            title="Chỉ chủ hợp đồng (Owner) mới rút được">
+            Rút Quỹ (Owner)
+          </button>
+        </div>
+      </div>
+
+      <!-- CHẾ ĐỘ THI ĐẤU: NGƯỜI / MÁY AI / 2 NGƯỜI -->
+      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300" data-i18n="modeSectionTitle">Chế Độ Thi Đấu</h2>
+          <span id="modeBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">PvP Sảnh CORE</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 bg-stone-950 p-1 rounded-xl border border-stone-800 mb-3">
+          <button id="modePvpBtn" onclick="setPlayMode('pvp')" data-i18n="modePvpBtn"
+            class="py-2 px-2 rounded-lg text-xs font-bold bg-amber-600 text-white shadow transition">
+            ⚔️ Người
+          </button>
+          <button id="modeAiBtn" onclick="setPlayMode('ai')" data-i18n="modeAiBtn"
+            class="py-2 px-2 rounded-lg text-xs font-bold text-stone-400 hover:text-stone-200 transition">
+            🤖 Máy AI
+          </button>
+          <button id="modeLocalBtn" onclick="setPlayMode('local')" data-i18n="modeLocalBtn"
+            class="py-2 px-2 rounded-lg text-xs font-bold text-stone-400 hover:text-stone-200 transition">
+            👥 2 Người
+          </button>
+        </div>
+
+        <div id="aiConfigBox" class="hidden space-y-2.5 pt-2 border-t border-stone-800/80">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1" data-i18n="aiDifficultyLabel">Độ khó của Máy (AI)</label>
+            <select id="aiDifficulty" class="w-full rounded-xl bg-stone-950 border border-stone-700 px-3 py-2 text-xs sm:text-sm text-stone-100 focus:outline-none focus:border-amber-500">
+              <option value="1" data-i18n="aiDiff1">Cấp 1 — Tập Sự (Thân thiện)</option>
+              <option value="2" selected data-i18n="aiDiff2">Cấp 2 — Trung Cấp (Cân bằng)</option>
+              <option value="3" data-i18n="aiDiff3">Cấp 3 — Cao Thủ (Tính sâu)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1" data-i18n="aiTurnTimeLabel">Thời gian mỗi nước đi</label>
+            <select id="aiTurnSeconds" class="w-full rounded-xl bg-stone-950 border border-stone-700 px-3 py-2 text-xs sm:text-sm text-stone-100 focus:outline-none focus:border-amber-500">
+              <option value="15">15s</option>
+              <option value="30" selected>30s</option>
+              <option value="60">60s</option>
+              <option value="90">90s</option>
+              <option value="0">♾️</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1" data-i18n="aiBetLabel">Cược với Máy (CORE)</label>
+            <div class="flex items-center gap-2">
+              <input id="aiBetInput" type="number" min="0" step="0.1" value="0.1"
+                class="w-28 rounded-xl bg-stone-950 border border-stone-700 px-3 py-2 text-xs sm:text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-500" />
+              <span class="text-[11px] text-stone-400" data-i18n="aiBetHint">Nhập 0 để luyện miễn phí, hoặc nhập CORE để đấu quỹ nhà cái.</span>
+            </div>
+          </div>
+          <button onclick="startAiMatch()" data-i18n="startAiBtn"
+            class="w-full py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-stone-950 shadow-lg transition active:scale-95">
+            🤖 Bắt Đầu Đấu Với Máy
+          </button>
+        </div>
+
+        <div id="localConfigBox" class="hidden space-y-2.5 pt-2 border-t border-stone-800/80">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1" data-i18n="localTurnTimeLabel">Thời gian mỗi lượt (2 người cùng máy)</label>
+            <select id="localTurnSeconds" class="w-full rounded-xl bg-stone-950 border border-stone-700 px-3 py-2 text-xs sm:text-sm text-stone-100 focus:outline-none focus:border-amber-500">
+              <option value="0" selected>♾️</option>
+              <option value="20">20s</option>
+              <option value="30">30s</option>
+              <option value="60">60s</option>
+            </select>
+          </div>
+          <button onclick="startLocalPassAndPlay()" data-i18n="startLocalBtn"
+            class="w-full py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-lg transition active:scale-95">
+            👥 Bắt Đầu 2 Người Cùng Máy
+          </button>
+        </div>
+      </div>
+
+      <!-- TẠO PHÒNG CƯỢC CORE TỰ DO -->
+      <div id="createRoomCard" class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="createRoomTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Tạo Phòng Cờ Tướng (x1)</h2>
+          <span class="text-[11px] text-rose-300/90 font-medium" data-i18n="penaltyBadge">Hủy ván phạt 20%</span>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1" data-i18n="betAmountLabel">Mức cược (CORE)</label>
+            <div class="flex gap-2">
+              <input id="betAmountInput" type="number" min="0.1" step="0.1" value="5"
+                class="w-full rounded-xl bg-stone-950 border border-stone-700 px-3 py-2 text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="flex gap-1.5 mt-1.5 flex-wrap">
+              <button type="button" onclick="setQuickBet(1)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">1 CORE</button>
+              <button type="button" onclick="setQuickBet(5)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">5 CORE</button>
+              <button type="button" onclick="setQuickBet(10)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">10 CORE</button>
+              <button type="button" onclick="setQuickBet(50)" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">50 CORE</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-stone-400 mb-1" data-i18n="turnTimeLabel">Giây / 1 nước</label>
+            <select id="turnSecondsSelect" class="w-full rounded-xl bg-stone-950 border border-stone-700 px-3 py-2 text-sm text-stone-100 focus:outline-none focus:border-amber-500">
+              <option value="15">15s</option>
+              <option value="30" selected>30s</option>
+              <option value="60">60s</option>
+              <option value="90">90s</option>
+              <option value="0">♾️</option>
+            </select>
+          </div>
+
+          <button id="createRoomBtn" onclick="createRoom()" data-i18n="createRoomBtn"
+            class="w-full py-2.5 rounded-xl font-extrabold text-sm bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 hover:brightness-110 text-stone-950 shadow-lg shadow-orange-950/50 transition active:scale-95">
+            + Tạo Phòng & Mời Đối Thủ
+          </button>
+        </div>
+      </div>
+
+      <!-- DANH SÁCH PHÒNG ĐANG MỞ (SẢNH CHỜ) -->
+      <div id="lobbyCard" class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 id="lobbyTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Sảnh Phòng Cờ Tướng Đang Mở</h2>
+          <button onclick="renderLobby()" class="text-xs text-amber-400 hover:text-amber-300 underline" data-i18n="refreshBtn">Làm mới</button>
+        </div>
+        <div id="lobbyList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- CỘT GIỮA: BÀN CHƠI + ĐỒNG HỒ + ĐIỀU KHIỂN LƯỢT & HỦY VÁN -->
+    <section class="lg:col-span-5 flex flex-col items-center">
+      <div class="w-full rounded-2xl bg-stone-900/85 border border-amber-900/35 p-3 sm:p-4 shadow-xl">
+
+        <!-- THANH TRẠNG THÁI TRẬN ĐẤU + ĐỒNG HỒ ĐẾM NGƯỢC -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-stone-800">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="roomBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-amber-700/40">
+                Chế độ tự do
+              </span>
+              <span id="potBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/40">
+                Quỹ: 0 CORE
+              </span>
+            </div>
+            <p id="turnStatusText" class="text-xs sm:text-sm font-bold text-amber-200 mt-1">
+              Lượt đi: Bên Đỏ (Đỏ đi trước)
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="undoBtn" onclick="undoLastMove()" data-i18n="undoBtn"
+              class="hidden px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-xs font-bold text-amber-200 transition active:scale-95">
+              ↩ Đi lại
+            </button>
+            <div id="timerBox" class="flex flex-col items-center justify-center min-w-[74px] px-3 py-1.5 rounded-xl bg-stone-950 border border-amber-500/40">
+              <span class="text-[10px] uppercase tracking-wider text-stone-400" data-i18n="clockLabel">Đồng hồ</span>
+              <span id="countdownText" class="text-lg font-black text-amber-400 tabular-nums">30s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- VÙNG HIỂN THỊ GAME ĐỘNG (14 TRÒ CHƠI) -->
+        <div id="gameViewport" class="w-full board-smooth-enter"></div>
+
+        <!-- CÁC NÚT HỖ TRỢ CUỐI VÁN / HỦY VÁN CHỊU PHẠT % -->
+        <div class="mt-3.5 pt-3 border-t border-stone-800 flex flex-wrap items-center justify-between gap-2">
+          <button id="rematchBtn" onclick="rematchGame()" data-i18n="rematchBtn"
+            class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-amber-200 border border-stone-700 transition active:scale-95">
+            🔄 Ván Mới
+          </button>
+
+          <button id="forfeitBtn" onclick="requestCancelWithPenalty()" data-i18n="forfeitBtn"
+            class="px-3.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-xs font-bold text-rose-200 border border-rose-700/50 transition active:scale-95">
+            🏳️ Xin Hủy Chơi (Chịu Phạt 20% Cược)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CỘT PHẢI: CHAT TRỰC TIẾP + LỊCH SỬ NƯỚC ĐI -->
+    <section class="lg:col-span-3 flex flex-col gap-4">
+      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl flex flex-col h-[340px]">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300" data-i18n="chatTitle">Chat Phòng Đấu</h2>
+          <span class="text-[11px] text-emerald-400 font-semibold">● Online</span>
+        </div>
+
+        <div id="chatMessages" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs mb-2.5">
+          <div class="p-2 rounded-xl bg-stone-950/80 border border-stone-800/80 text-stone-300">
+            <span class="font-bold text-amber-400" data-i18n="systemLabel">Hệ thống:</span>
+            <span data-i18n="welcomeChatMsg">Chào mừng! Quỹ Nhà Cái chung 0x1915...947f đã được gắn ABI Bầu Cua on-chain.</span>
+          </div>
+        </div>
+
+        <div class="flex gap-1.5 mb-2 flex-wrap">
+          <button type="button" onclick="sendQuickChat(I18N[currentLang].quickChat1)" data-i18n="quickChat1" class="px-2 py-0.5 rounded-full bg-stone-800 hover:bg-stone-700 text-[11px] text-stone-300">Hay đấy 👍</button>
+          <button type="button" onclick="sendQuickChat(I18N[currentLang].quickChat2)" data-i18n="quickChat2" class="px-2 py-0.5 rounded-full bg-stone-800 hover:bg-stone-700 text-[11px] text-stone-300">Cẩn thận 🔥</button>
+          <button type="button" onclick="sendQuickChat(I18N[currentLang].quickChat3)" data-i18n="quickChat3" class="px-2 py-0.5 rounded-full bg-stone-800 hover:bg-stone-700 text-[11px] text-stone-300">May mắn 🍀</button>
+        </div>
+
+        <form onsubmit="handleChatSubmit(event)" class="flex gap-1.5">
+          <input id="chatInput" type="text" maxlength="180" placeholder="Nhắn tin..."
+            class="flex-1 rounded-xl bg-stone-950 border border-stone-700 px-3 py-2 text-xs text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500" />
+          <button type="submit" data-i18n="sendBtn" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-stone-950 transition">
+            Gửi
+          </button>
+        </form>
+      </div>
+
+      <div class="rounded-2xl bg-stone-900/85 border border-amber-900/35 p-4 shadow-xl flex-1 min-h-[210px] flex flex-col">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2" data-i18n="historyTitle">Lịch Sử Nước Đi</h2>
+        <div id="moveHistoryList" class="flex-1 overflow-y-auto space-y-1.5 text-xs text-stone-300 pr-1">
+          <p class="text-stone-500 italic" data-i18n="noMovesYet">Chưa có nước đi nào...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL KẾT QUẢ TRẬN ĐẤU -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="max-w-md w-full rounded-2xl bg-stone-900 border border-amber-500/40 p-6 shadow-2xl text-center">
+      <div id="modalIcon" class="text-4xl mb-2">🏆</div>
+      <h3 id="modalTitle" class="text-xl font-black text-amber-300 mb-1">Kết Thúc Ván Đấu</h3>
+      <p id="modalSubtitle" class="text-sm text-stone-300 mb-4"></p>
+      <div id="modalPayoutBox" class="rounded-xl bg-stone-950 border border-stone-800 p-3 mb-5 text-xs sm:text-sm font-semibold text-emerald-300"></div>
+      <div class="flex gap-2">
+        <button onclick="rematchGame()" data-i18n="modalRematchBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-extrabold text-sm text-stone-950 transition">
+          🔄 Đánh Lại Ngay
+        </button>
+        <button onclick="closeResultModal()" data-i18n="modalCloseBtn" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 font-extrabold text-sm text-stone-950 transition">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CẤU HÌNH QUỸ NHÀ CÁI CORE CHUNG (ABI CHÍNH XÁC CỦA HỢP ĐỒNG)
+    // =========================================================================
+    const CORE_CHAIN_CONFIG = {
+      chainIdHex: '0x45c',
+      chainIdDec: 1116,
+      chainName: 'Core Blockchain Mainnet',
+      rpcUrls: ['https://rpc.coredao.org'],
+      blockExplorerUrls: ['https://scan.coredao.org']
+    };
+
+    const HOUSE_CONTRACT_ADDRESS = '0x1915db8661B56f82368fc309FcaA907e1d11947f';
+    const HOUSE_CONTRACT_ABI = [
+      { inputs: [], stateMutability: 'nonpayable', type: 'constructor' },
+      {
+        anonymous: false,
+        inputs: [
+          { indexed: true, internalType: 'address', name: 'from', type: 'address' },
+          { indexed: false, internalType: 'uint256', name: 'amount', type: 'uint256' }
+        ],
+        name: 'FundDeposited',
+        type: 'event'
+      },
+      {
+        anonymous: false,
+        inputs: [
+          { indexed: true, internalType: 'address', name: 'to', type: 'address' },
+          { indexed: false, internalType: 'uint256', name: 'amount', type: 'uint256' }
+        ],
+        name: 'FundWithdrawn',
+        type: 'event'
+      },
+      {
+        anonymous: false,
+        inputs: [
+          { indexed: true, internalType: 'address', name: 'player', type: 'address' },
+          { indexed: false, internalType: 'uint8[3]', name: 'dice', type: 'uint8[3]' },
+          { indexed: false, internalType: 'uint256', name: 'betPerItem', type: 'uint256' },
+          { indexed: false, internalType: 'uint256', name: 'totalBet', type: 'uint256' },
+          { indexed: false, internalType: 'uint256', name: 'totalPayout', type: 'uint256' }
+        ],
+        name: 'RoundPlayed',
+        type: 'event'
+      },
+      { inputs: [], name: 'depositFund', outputs: [], stateMutability: 'payable', type: 'function' },
+      {
+        inputs: [],
+        name: 'getContractBalance',
+        outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
+        stateMutability: 'view',
+        type: 'function'
+      },
+      {
+        inputs: [],
+        name: 'owner',
+        outputs: [{ internalType: 'address', name: '', type: 'address' }],
+        stateMutability: 'view',
+        type: 'function'
+      },
+      {
+        inputs: [{ internalType: 'uint8[]', name: 'choices', type: 'uint8[]' }],
+        name: 'playBauCua',
+        outputs: [],
+        stateMutability: 'payable',
+        type: 'function'
+      },
+      {
+        inputs: [{ internalType: 'uint256', name: 'amount', type: 'uint256' }],
+        name: 'withdraw',
+        outputs: [],
+        stateMutability: 'nonpayable',
+        type: 'function'
+      },
+      { stateMutability: 'payable', type: 'receive' }
+    ];
+
+    // =========================================================================
+    // ĐA NGÔN NGỮ TOÀN DIỆN (TIẾNG VIỆT / ENGLISH) & ÂM THANH WEB AUDIO
+    // =========================================================================
+    const I18N = {
+      vi: {
+        appTitle: 'Cổng Game Trí Tuệ Web3',
+        appSubtitle: '14 trò chơi • Cược CORE tự do • Đồng hồ liền bàn • Chat trực tiếp',
+        connectWallet: 'Kết Nối Ví CORE',
+        houseVaultTitle: '🏦 Quỹ Nhà Cái CORE Chung',
+        vaultBalanceLabel: 'Số dư quỹ',
+        depositVaultBtn: '+ Nạp Quỹ',
+        withdrawVaultBtn: 'Rút Quỹ (Owner)',
+        modeSectionTitle: 'Chế Độ Thi Đấu',
+        modePvpBtn: '⚔️ Người',
+        modeAiBtn: '🤖 Máy AI',
+        modeLocalBtn: '👥 2 Người',
+        modePvpBadge: 'PvP Sảnh CORE',
+        modeAiBadge: 'Đấu Máy (AI)',
+        modeLocalBadge: '2 Người Cùng Máy',
+        aiDifficultyLabel: 'Độ khó của Máy (AI)',
+        aiDiff1: 'Cấp 1 — Tập Sự (Thân thiện)',
+        aiDiff2: 'Cấp 2 — Trung Cấp (Cân bằng)',
+        aiDiff3: 'Cấp 3 — Cao Thủ (Tính sâu)',
+        aiTurnTimeLabel: 'Thời gian mỗi nước đi',
+        aiBetLabel: 'Cược với Máy (CORE)',
+        aiBetHint: 'Nhập 0 để luyện miễn phí, hoặc nhập CORE để đấu quỹ nhà cái.',
+        startAiBtn: '🤖 Bắt Đầu Đấu Với Máy',
+        localTurnTimeLabel: 'Thời gian mỗi lượt (2 người cùng máy)',
+        startLocalBtn: '👥 Bắt Đầu 2 Người Cùng Máy',
+        penaltyBadge: 'Hủy ván phạt 20%',
+        betAmountLabel: 'Mức cược (CORE)',
+        turnTimeLabel: 'Giây / 1 nước',
+        createRoomBtn: '+ Tạo Phòng & Mời Đối Thủ',
+        refreshBtn: 'Làm mới',
+        clockLabel: 'Đồng hồ',
+        undoBtn: '↩ Đi lại',
+        rematchBtn: '🔄 Ván Mới',
+        forfeitBtn: '🏳️ Xin Hủy Chơi (Chịu Phạt 20% Cược)',
+        chatTitle: 'Chat Phòng Đấu',
+        systemLabel: 'Hệ thống:',
+        welcomeChatMsg: 'Chào mừng! Quỹ Nhà Cái chung 0x1915...947f đã được gắn ABI Bầu Cua on-chain.',
+        quickChat1: 'Hay đấy 👍',
+        quickChat2: 'Cẩn thận 🔥',
+        quickChat3: 'May mắn 🍀',
+        chatPlaceholder: 'Nhắn tin...',
+        sendBtn: 'Gửi',
+        historyTitle: 'Lịch Sử Nước Đi',
+        noMovesYet: 'Chưa có nước đi nào...',
+        modalRematchBtn: '🔄 Đánh Lại Ngay',
+        modalCloseBtn: 'Đóng',
+        createRoomPrefix: 'Tạo Phòng',
+        lobbyPrefix: 'Sảnh Phòng',
+        lobbySuffix: 'Đang Mở',
+        freeMode: 'Tự do',
+        potPrefix: 'Quỹ',
+        practiceZero: 'Tập luyện (0 CORE)',
+        turnPrefix: 'Lượt đi:',
+        sideRed: '🔴 Bên Đỏ (Bạn)',
+        sideAi: '🤖 Máy AI (Đen)',
+        sideBlack: '⚫ Bên Đen',
+        joinBtn: 'Vào Đánh',
+        closeBtn: 'Đóng',
+        hostLabel: 'Chủ phòng'
+      },
+      en: {
+        appTitle: 'Web3 Strategy Game Hub',
+        appSubtitle: '14 games • Custom CORE bets • Live board clock • Direct chat',
+        connectWallet: 'Connect CORE Wallet',
+        houseVaultTitle: '🏦 Shared CORE House Vault',
+        vaultBalanceLabel: 'Vault Balance',
+        depositVaultBtn: '+ Fund Vault',
+        withdrawVaultBtn: 'Withdraw (Owner)',
+        modeSectionTitle: 'Match Mode',
+        modePvpBtn: '⚔️ PvP',
+        modeAiBtn: '🤖 vs AI',
+        modeLocalBtn: '👥 2 Players',
+        modePvpBadge: 'CORE PvP Lobby',
+        modeAiBadge: 'Play vs AI',
+        modeLocalBadge: 'Local 2 Players',
+        aiDifficultyLabel: 'AI Difficulty',
+        aiDiff1: 'Level 1 — Novice (Friendly)',
+        aiDiff2: 'Level 2 — Intermediate (Balanced)',
+        aiDiff3: 'Level 3 — Master (Deep Calc)',
+        aiTurnTimeLabel: 'Seconds per move',
+        aiBetLabel: 'Bet vs AI (CORE)',
+        aiBetHint: 'Enter 0 for free practice, or enter CORE to play against House Vault.',
+        startAiBtn: '🤖 Start Match vs AI',
+        localTurnTimeLabel: 'Seconds per turn (2 players)',
+        startLocalBtn: '👥 Start Local 2-Player Match',
+        penaltyBadge: '20% cancel penalty',
+        betAmountLabel: 'Bet Stake (CORE)',
+        turnTimeLabel: 'Seconds / Move',
+        createRoomBtn: '+ Create Room & Invite',
+        refreshBtn: 'Refresh',
+        clockLabel: 'Clock',
+        undoBtn: '↩ Undo',
+        rematchBtn: '🔄 New Game',
+        forfeitBtn: '🏳️ Forfeit (20% Stake Penalty)',
+        chatTitle: 'Match Chat',
+        systemLabel: 'System:',
+        welcomeChatMsg: 'Welcome! Shared House Vault 0x1915...947f is linked with on-chain Bau Cua ABI.',
+        quickChat1: 'Nice move 👍',
+        quickChat2: 'Watch out 🔥',
+        quickChat3: 'Good luck 🍀',
+        chatPlaceholder: 'Type a message...',
+        sendBtn: 'Send',
+        historyTitle: 'Move History',
+        noMovesYet: 'No moves yet...',
+        modalRematchBtn: '🔄 Play Again',
+        modalCloseBtn: 'Close',
+        createRoomPrefix: 'Create Room:',
+        lobbyPrefix: 'Open Lobby:',
+        lobbySuffix: '',
+        freeMode: 'Free Play',
+        potPrefix: 'Pot',
+        practiceZero: 'Practice (0 CORE)',
+        turnPrefix: 'Turn:',
+        sideRed: '🔴 Red (You)',
+        sideAi: '🤖 AI Bot (Black)',
+        sideBlack: '⚫ Black',
+        joinBtn: 'Join Match',
+        closeBtn: 'Close',
+        hostLabel: 'Host'
+      }
+    };
+
+    const GAME_CATALOG = {
+      xiangqi: { nameVi: 'Cờ Tướng', nameEn: 'Xiangqi', icon: '🏮', emblem: '帥', multiplier: 1, minBet: 0.1 },
+      chess: { nameVi: 'Cờ Vua', nameEn: 'Chess', icon: '♛', emblem: '♛', multiplier: 1, minBet: 0.1 },
+      caro: { nameVi: 'Cờ Caro', nameEn: 'Gomoku', icon: '⭕', emblem: '⭕', multiplier: 1, minBet: 0.1 },
+      oanquan: { nameVi: 'Ô Ăn Quan', nameEn: 'Mandarin Captures', icon: '🪨', emblem: '🪨', multiplier: 1, minBet: 0.1 },
+      othello: { nameVi: 'Cờ Lật', nameEn: 'Othello', icon: '⚫', emblem: '⚫', multiplier: 1, minBet: 0.1 },
+      go9: { nameVi: 'Cờ Vây (9×9)', nameEn: 'Go (9×9)', icon: '⚪', emblem: '⚪', multiplier: 1, minBet: 0.1 },
+      checkers: { nameVi: 'Cờ Đam', nameEn: 'Checkers', icon: '🔴', emblem: '🔴', multiplier: 1, minBet: 0.1 },
+      ganh: { nameVi: 'Cờ Gánh', nameEn: 'Co Ganh', icon: '⚔️', emblem: '⚔️', multiplier: 1, minBet: 0.1 },
+      jungle: { nameVi: 'Cờ Thú', nameEn: 'Jungle Chess', icon: '🐯', emblem: '🐯', multiplier: 1, minBet: 0.1 },
+      ludo: { nameVi: 'Cờ Cá Ngựa', nameEn: 'Ludo Race', icon: '🎲', emblem: '🎲', multiplier: 1, minBet: 0.1 },
+      pikachu: { nameVi: 'Pikachu (9×9)', nameEn: 'Pikachu (9×9)', icon: '⚡', emblem: '⚡', multiplier: 1, minBet: 0.1 },
+      baucua: { nameVi: 'Bầu Cua', nameEn: 'Bau Cua Dice', icon: '🦀', emblem: '🦀', multiplier: 2, minBet: 0.01 },
+      lights: { nameVi: '12 Bóng Đèn', nameEn: '12 Lucky Bulbs', icon: '💡', emblem: '💡', multiplier: 10, minBet: 0.1 },
+      rabbit: { nameVi: 'Đua Thỏ', nameEn: 'Rabbit Race', icon: '🐇', emblem: '🐇', multiplier: 3, minBet: 0.1 }
+    };
+
+    function getGameName(key) {
+      const item = GAME_CATALOG[key];
+      if (!item) return key;
+      return currentLang === 'en' ? item.nameEn : item.nameVi;
+    }
+
+    let currentLang = 'vi';
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq = 520, duration = 0.09, type = 'triangle', gainVal = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function playMoveSound() { playTone(560, 0.08, 'triangle', 0.09); }
+    function playCaptureSound() {
+      playTone(340, 0.08, 'sawtooth', 0.08);
+      setTimeout(() => playTone(680, 0.11, 'triangle', 0.09), 65);
+    }
+    function playWinSound() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        setTimeout(() => playTone(f, 0.16, 'triangle', 0.1), idx * 95);
+      });
+    }
+    function playLoseSound() {
+      [392, 349.23, 293.66].forEach((f, idx) => {
+        setTimeout(() => playTone(f, 0.18, 'sawtooth', 0.07), idx * 115);
+      });
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+      showToast(soundEnabled ? 'Đã bật âm thanh hiệu ứng.' : 'Đã tắt âm thanh hiệu ứng.', 'info');
+    }
+
+    function applyLanguageToUI() {
+      const dict = I18N[currentLang];
+      document.getElementById('langToggleBtn').textContent = currentLang === 'vi' ? '🇻🇳 VI' : '🇬🇧 EN';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key] !== undefined) {
+          el.textContent = dict[key];
+        }
+      });
+
+      const chatInput = document.getElementById('chatInput');
+      if (chatInput) chatInput.placeholder = dict.chatPlaceholder;
+
+      Object.keys(GAME_CATALOG).forEach(key => {
+        const btn = document.getElementById(`gameTab_${key}`);
+        if (btn) {
+          btn.textContent = `${GAME_CATALOG[key].icon} ${getGameName(key)}`;
+        }
+      });
+
+      updateGameHeaders();
+      updateWalletUI();
+      setPlayMode(state.playMode, true);
+      renderLobby();
+      updateStatusBar();
+      renderCurrentGame();
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'vi' ? 'en' : 'vi';
+      applyLanguageToUI();
+      showToast(currentLang === 'vi' ? 'Đã chuyển sang Tiếng Việt.' : 'Switched to English.', 'info');
+    }
+
+    const CANCEL_PENALTY_RATE = 0.20;
+
+    // =========================================================================
+    // TRẠNG THÁI TOÀN CỤC
+    // =========================================================================
+    const state = {
+      gameType: 'xiangqi',
+      walletAddress: null,
+      demoCoreBalance: 125.00,
+      realCoreBalance: null,
+      houseCoreBalance: null,
+      houseOwnerAddress: null,
+      useRealChain: false,
+      playMode: 'pvp',
+      aiDifficulty: 2,
+      activeRoom: null,
+      rooms: [],
+      roomCounter: 101,
+      turn: 'red',
+      turnSeconds: 30,
+      timeLeft: 30,
+      timerId: null,
+      aiTimeoutId: null,
+      gameOver: false,
+      winner: null,
+      lastMove: null,
+      moveHistory: [],
+      xiangqi: { board: [], selected: null },
+      chess: { board: [], selected: null },
+      caro: { size: 12, board: [] },
+      oanquan: { board: [], scores: { red: 0, black: 0 }, selectedPit: null },
+      othello: { board: [] },
+      go9: { board: [], captures: { red: 0, black: 0 } },
+      checkers: { board: [], selected: null },
+      ganh: { board: [], selected: null },
+      jungle: { board: [], selected: null },
+      ludo: { redPos: 0, bluePos: 0, dice: 1 },
+      pikachu: { grid: [], selected: null, pairsLeft: 0, hintPair: null },
+      baucua: {
+        unitBet: 0.1,
+        bets: { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 },
+        dice: ['🦀', '🦐', '🐟'],
+        rolling: false
+      },
+      lights: { selectedBulbs: [1], unitBet: 0.5, winningBulb: null, spinning: false },
+      rabbit: { pos: [0, 0, 0], racing: false, winnerIdx: null, chosenIdx: 0 }
+    };
+
+    // =========================================================================
+    // TIỆN ÍCH GIAO DIỆN, KIỂM TRA SỐ DƯ & THÔNG BÁO
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const colors = {
+        info: 'border-amber-500/50 bg-stone-900/95 text-amber-100',
+        success: 'border-emerald-500/50 bg-emerald-950/95 text-emerald-100',
+        warn: 'border-rose-500/50 bg-rose-950/95 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold shadow-2xl transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      const container = document.getElementById('toastContainer');
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(12px)';
+        setTimeout(() => el.remove(), 220);
+      }, 3400);
+    }
+
+    function shortAddr(addr) {
+      if (!addr) return '';
+      return addr.slice(0, 6) + '...' + addr.slice(-4);
+    }
+
+    function formatCore(val) {
+      const num = Number(val || 0);
+      return `${num.toFixed(2)} CORE`;
+    }
+
+    function getActiveBalance() {
+      if (state.useRealChain && state.walletAddress && state.realCoreBalance !== null) {
+        return state.realCoreBalance;
+      }
+      return state.demoCoreBalance;
+    }
+
+    function validateBetAgainstBalance(betAmount, multiplier = 1) {
+      const bal = getActiveBalance();
+      if (betAmount > bal) {
+        showToast('Số dư không đủ', 'warn');
+        if (bal > 0) {
+          showToast(`Số dư ví hiện có ${bal.toFixed(2)} CORE — hãy đặt cược thấp hơn (${bal.toFixed(2)} CORE trở xuống).`, 'info');
+        }
+        return false;
+      }
+      const maxAffordablePot = bal / Math.max(1, multiplier);
+      if (multiplier > 1 && betAmount * multiplier > bal && bal > 0) {
+        showToast(`Số dư ví chưa đủ khả năng chi trả/đối ứng kèo x${multiplier} — hãy đặt cược thấp hơn (tối đa ${maxAffordablePot.toFixed(2)} CORE).`, 'warn');
+        return false;
+      }
+      if (state.useRealChain && state.houseCoreBalance !== null && multiplier > 1) {
+        const neededFromHouse = betAmount * (multiplier - 1);
+        if (neededFromHouse > state.houseCoreBalance) {
+          const maxByVault = state.houseCoreBalance / (multiplier - 1);
+          showToast(`Quỹ nhà cái hiện chưa đủ trả thưởng mức này — hãy đặt cược thấp hơn (tối đa ${Math.max(0, maxByVault).toFixed(2)} CORE).`, 'warn');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function adjustBalance(delta) {
+      if (state.useRealChain && state.walletAddress && state.realCoreBalance !== null) {
+        state.realCoreBalance = Math.max(0, Number((state.realCoreBalance + delta).toFixed(4)));
+      } else {
+        state.demoCoreBalance = Math.max(0, Number((state.demoCoreBalance + delta).toFixed(2)));
+      }
+      updateWalletUI();
+    }
+
+    function updateWalletUI() {
+      const btn = document.getElementById('connectWalletBtn');
+      const balEl = document.getElementById('walletBalance');
+      const demoBtn = document.getElementById('demoModeBtn');
+      const vaultBtn = document.getElementById('vaultModeBtn');
+      const dot = document.getElementById('chainDot');
+
+      balEl.textContent = formatCore(getActiveBalance());
+
+      if (demoBtn && vaultBtn) {
+        if (!state.useRealChain) {
+          demoBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-stone-950 shadow transition active:scale-95';
+          vaultBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-amber-200 hover:bg-stone-800 transition active:scale-95';
+        } else {
+          vaultBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-stone-950 shadow transition active:scale-95';
+          demoBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-300 hover:bg-stone-800 transition active:scale-95';
+        }
+      }
+
+      if (state.walletAddress) {
+        btn.textContent = shortAddr(state.walletAddress);
+        btn.classList.remove('from-amber-500', 'to-orange-600', 'text-stone-950');
+        btn.classList.add('from-emerald-600', 'to-teal-700', 'text-white');
+      } else {
+        btn.textContent = I18N[currentLang].connectWallet;
+      }
+
+      if (state.useRealChain) {
+        dot.classList.remove('bg-emerald-400');
+        dot.classList.add('bg-amber-400');
+      } else {
+        dot.classList.remove('bg-amber-400');
+        dot.classList.add('bg-emerald-400');
+      }
+
+      const houseBalEl = document.getElementById('houseContractBalance');
+      if (houseBalEl) {
+        houseBalEl.textContent = state.houseCoreBalance !== null
+          ? `${Number(state.houseCoreBalance).toFixed(2)} CORE`
+          : '-- CORE';
+      }
+
+      const withdrawBtn = document.getElementById('houseWithdrawBtn');
+      if (withdrawBtn) {
+        const isOwner = state.walletAddress && state.houseOwnerAddress &&
+          state.walletAddress.toLowerCase() === state.houseOwnerAddress.toLowerCase();
+        withdrawBtn.disabled = !isOwner;
+      }
+    }
+
+    function selectMode(targetMode) {
+      if (targetMode === 'demo') {
+        state.useRealChain = false;
+        updateWalletUI();
+        showToast('Đã chọn chế độ 🧪 Demo (số dư mô phỏng).', 'info');
+        return;
+      }
+      if (targetMode === 'vault') {
+        if (!state.walletAddress) {
+          showToast('Hãy kết nối ví CORE để dùng chế độ ⛓️ Core Vault.', 'warn');
+          connectWallet();
+          return;
+        }
+        state.useRealChain = true;
+        updateWalletUI();
+        refreshHouseVaultBalance();
+        showToast('Đã chọn chế độ ⛓️ Core Vault (giao dịch qua hợp đồng 0x1915...947f).', 'info');
+      }
+    }
+
+    // =========================================================================
+    // KẾT NỐI VÍ WEB3 (OKX / METAMASK) & TƯƠNG TÁC QUỸ NHÀ CÁI
+    // =========================================================================
+    async function ensureCoreMainnet(provider) {
+      const net = await provider.getNetwork();
+      if (Number(net.chainId) !== CORE_CHAIN_CONFIG.chainIdDec) {
+        try {
+          await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: CORE_CHAIN_CONFIG.chainIdHex }]
+          });
+        } catch (switchErr) {
+          if (switchErr.code === 4902) {
+            await window.ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+                chainId: CORE_CHAIN_CONFIG.chainIdHex,
+                chainName: CORE_CHAIN_CONFIG.chainName,
+                nativeCurrency: { name: 'CORE', symbol: 'CORE', decimals: 18 },
+                rpcUrls: CORE_CHAIN_CONFIG.rpcUrls,
+                blockExplorerUrls: CORE_CHAIN_CONFIG.blockExplorerUrls
+              }]
+            });
+          } else {
+            throw switchErr;
+          }
+        }
+      }
+    }
+
+    async function refreshHouseVaultBalance() {
+      try {
+        if (!window.ethers) return;
+        const readProvider = window.ethereum
+          ? new ethers.BrowserProvider(window.ethereum)
+          : new ethers.JsonRpcProvider(CORE_CHAIN_CONFIG.rpcUrls[0]);
+        const contract = new ethers.Contract(HOUSE_CONTRACT_ADDRESS, HOUSE_CONTRACT_ABI, readProvider);
+        const balWei = await contract.getContractBalance();
+        state.houseCoreBalance = Number(ethers.formatEther(balWei));
+        try {
+          const ownerAddr = await contract.owner();
+          state.houseOwnerAddress = ownerAddr;
+        } catch (_) {}
+        updateWalletUI();
+      } catch (err) {
+        console.warn('Không đọc được số dư Quỹ Nhà Cái:', err);
+      }
+    }
+
+    async function connectWallet() {
+      if (window.ethereum && window.ethers) {
+        try {
+          const provider = new ethers.BrowserProvider(window.ethereum);
+          const accounts = await provider.send('eth_requestAccounts', []);
+          if (accounts && accounts.length > 0) {
+            await ensureCoreMainnet(provider);
+            const refreshedProvider = new ethers.BrowserProvider(window.ethereum);
+            const signer = await refreshedProvider.getSigner();
+            state.walletAddress = await signer.getAddress();
+            const balWei = await refreshedProvider.getBalance(state.walletAddress);
+            state.realCoreBalance = Number(ethers.formatEther(balWei));
+            state.useRealChain = true;
+            updateWalletUI();
+            await refreshHouseVaultBalance();
+            renderLobby();
+            showToast(`Đã kết nối ví ${shortAddr(state.walletAddress)} trên Core Mainnet.`, 'success');
+            return;
+          }
+        } catch (err) {
+          showToast('Đã hủy kết nối ví hoặc lỗi mạng Core: ' + (err.shortMessage || err.message || ''), 'warn');
+          return;
+        }
+      }
+      state.walletAddress = '0x71C0000000000000000000000000000000009A4F';
+      updateWalletUI();
+      await refreshHouseVaultBalance();
+      renderLobby();
+      showToast('Không phát hiện ví trình duyệt — đã kích hoạt ví thử nghiệm 0x71C0...9A4F.', 'info');
+    }
+
+    if (window.ethereum) {
+      window.ethereum.on?.('accountsChanged', async (accs) => {
+        if (!accs || accs.length === 0) {
+          state.walletAddress = null;
+          state.realCoreBalance = null;
+          state.useRealChain = false;
+          updateWalletUI();
+          return;
+        }
+        state.walletAddress = accs[0];
+        try {
+          const provider = new ethers.BrowserProvider(window.ethereum);
+          const balWei = await provider.getBalance(state.walletAddress);
+          state.realCoreBalance = Number(ethers.formatEther(balWei));
+        } catch (_) {}
+        updateWalletUI();
+        await refreshHouseVaultBalance();
+      });
+
+      window.ethereum.on?.('chainChanged', async () => {
+        if (state.walletAddress && window.ethers) {
+          try {
+            const provider = new ethers.BrowserProvider(window.ethereum);
+            const balWei = await provider.getBalance(state.walletAddress);
+            state.realCoreBalance = Number(ethers.formatEther(balWei));
+          } catch (_) {}
+        }
+        updateWalletUI();
+        await refreshHouseVaultBalance();
+      });
+    }
+
+    async function depositToHouseVault() {
+      const amount = parseFloat(document.getElementById('houseDepositInput')?.value || '0');
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Vui lòng nhập số CORE hợp lệ để nạp quỹ.', 'warn');
+        return;
+      }
+      if (!window.ethereum || !window.ethers || !state.walletAddress) {
+        showToast('Hãy kết nối ví Web3 (OKX / MetaMask) trên Core Mainnet để nạp quỹ thật.', 'warn');
+        return;
+      }
+      if (state.realCoreBalance !== null && amount > state.realCoreBalance) {
+        showToast('Số dư không đủ', 'warn');
+        showToast(`Hãy đặt/nạp mức thấp hơn ${state.realCoreBalance.toFixed(2)} CORE.`, 'info');
+        return;
+      }
+      try {
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        await ensureCoreMainnet(provider);
+        const signer = await provider.getSigner();
+        const contract = new ethers.Contract(HOUSE_CONTRACT_ADDRESS, HOUSE_CONTRACT_ABI, signer);
+        showToast(`Đang gửi giao dịch nạp ${amount} CORE vào Quỹ Nhà Cái...`, 'info');
+        const tx = await contract.depositFund({ value: ethers.parseEther(amount.toString()) });
+        await tx.wait();
+        const balWei = await provider.getBalance(state.walletAddress);
+        state.realCoreBalance = Number(ethers.formatEther(balWei));
+        await refreshHouseVaultBalance();
+        showToast(`Nạp thành công ${amount} CORE vào Quỹ Nhà Cái!`, 'success');
+      } catch (err) {
+        showToast('Nạp quỹ thất bại: ' + (err.shortMessage || err.message || ''), 'warn');
+      }
+    }
+
+    async function withdrawFromHouseVault() {
+      const amount = parseFloat(document.getElementById('houseDepositInput')?.value || '0');
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Vui lòng nhập số CORE muốn rút.', 'warn');
+        return;
+      }
+      if (!window.ethereum || !window.ethers || !state.walletAddress) {
+        showToast('Hãy kết nối ví Owner trước.', 'warn');
+        return;
+      }
+      try {
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        await ensureCoreMainnet(provider);
+        const signer = await provider.getSigner();
+        const contract = new ethers.Contract(HOUSE_CONTRACT_ADDRESS, HOUSE_CONTRACT_ABI, signer);
+        const tx = await contract.withdraw(ethers.parseEther(amount.toString()));
+        await tx.wait();
+        const balWei = await provider.getBalance(state.walletAddress);
+        state.realCoreBalance = Number(ethers.formatEther(balWei));
+        await refreshHouseVaultBalance();
+        showToast(`Đã rút ${amount} CORE từ Quỹ Nhà Cái về ví Owner!`, 'success');
+      } catch (err) {
+        showToast('Rút quỹ thất bại (chỉ Owner mới có quyền): ' + (err.shortMessage || err.message || ''), 'warn');
+      }
+    }
+
+    // =========================================================================
+    // CHUYỂN ĐỔI 14 TRÒ CHƠI & CHẾ ĐỘ THI ĐẤU
+    // =========================================================================
+    function updateGameHeaders() {
+      const info = GAME_CATALOG[state.gameType];
+      if (!info) return;
+      const dict = I18N[currentLang];
+      const gName = getGameName(state.gameType);
+      document.getElementById('headerEmblem').textContent = info.emblem;
+
+      const multText = info.multiplier > 1 ? ` (x${info.multiplier})` : ' (x1)';
+      document.getElementById('createRoomTitle').textContent = `${dict.createRoomPrefix} ${gName}${multText}`;
+      document.getElementById('lobbyTitle').textContent = `${dict.lobbyPrefix} ${gName} ${dict.lobbySuffix}`.trim();
+    }
+
+    function switchGameType(newType) {
+      if (!GAME_CATALOG[newType]) return;
+      state.gameType = newType;
+
+      document.querySelectorAll('#gameTabsBar button').forEach(btn => {
+        const isActive = btn.id === `gameTab_${newType}`;
+        btn.className = isActive
+          ? 'py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow transition whitespace-nowrap shrink-0 md:shrink md:truncate'
+          : 'py-1.5 px-2.5 rounded-lg text-xs font-bold text-stone-300 hover:bg-stone-800 transition whitespace-nowrap shrink-0 md:shrink md:truncate';
+      });
+
+      updateGameHeaders();
+      initCurrentGameState();
+      renderLobby();
+      renderCurrentGame();
+      updateStatusBar();
+      playMoveSound();
+    }
+
+    function setPlayMode(mode, silent = false) {
+      state.playMode = mode;
+      const dict = I18N[currentLang];
+      const pvpBtn = document.getElementById('modePvpBtn');
+      const aiBtn = document.getElementById('modeAiBtn');
+      const localBtn = document.getElementById('modeLocalBtn');
+      const aiBox = document.getElementById('aiConfigBox');
+      const localBox = document.getElementById('localConfigBox');
+      const createCard = document.getElementById('createRoomCard');
+      const lobbyCard = document.getElementById('lobbyCard');
+      const badge = document.getElementById('modeBadge');
+      const undoBtn = document.getElementById('undoBtn');
+
+      pvpBtn.className = mode === 'pvp'
+        ? 'py-2 px-2 rounded-lg text-xs font-bold bg-amber-600 text-white shadow transition'
+        : 'py-2 px-2 rounded-lg text-xs font-bold text-stone-400 hover:text-stone-200 transition';
+      aiBtn.className = mode === 'ai'
+        ? 'py-2 px-2 rounded-lg text-xs font-bold bg-emerald-600 text-stone-950 shadow transition'
+        : 'py-2 px-2 rounded-lg text-xs font-bold text-stone-400 hover:text-stone-200 transition';
+      localBtn.className = mode === 'local'
+        ? 'py-2 px-2 rounded-lg text-xs font-bold bg-sky-600 text-white shadow transition'
+        : 'py-2 px-2 rounded-lg text-xs font-bold text-stone-400 hover:text-stone-200 transition';
+
+      aiBox.classList.toggle('hidden', mode !== 'ai');
+      localBox.classList.toggle('hidden', mode !== 'local');
+      createCard.classList.toggle('hidden', mode !== 'pvp');
+      lobbyCard.classList.toggle('hidden', mode !== 'pvp');
+      undoBtn.classList.toggle('hidden', mode === 'pvp');
+
+      if (mode === 'pvp') {
+        badge.textContent = dict.modePvpBadge;
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold';
+      } else if (mode === 'ai') {
+        badge.textContent = dict.modeAiBadge;
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold';
+      } else {
+        badge.textContent = dict.modeLocalBadge;
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold';
+      }
+      if (!silent) updateStatusBar();
+    }
+
+    function startAiMatch() {
+      state.aiDifficulty = parseInt(document.getElementById('aiDifficulty').value, 10) || 2;
+      const secs = parseInt(document.getElementById('aiTurnSeconds').value, 10);
+      const bet = Math.max(0, parseFloat(document.getElementById('aiBetInput').value || '0'));
+      const mult = GAME_CATALOG[state.gameType]?.multiplier || 1;
+
+      if (bet > 0) {
+        if (!validateBetAgainstBalance(bet, mult)) return;
+        adjustBalance(-bet);
+        state.activeRoom = {
+          id: 'AI-' + (++state.roomCounter),
+          gameType: state.gameType,
+          host: state.walletAddress || 'Player',
+          guest: `AI (Lv.${state.aiDifficulty})`,
+          bet,
+          turnSeconds: isNaN(secs) ? 30 : secs,
+          isAi: true
+        };
+      } else {
+        state.activeRoom = {
+          id: 'AI-FREE',
+          gameType: state.gameType,
+          host: state.walletAddress || 'Player',
+          guest: `AI (Lv.${state.aiDifficulty})`,
+          bet: 0,
+          turnSeconds: isNaN(secs) ? 30 : secs,
+          isAi: true
+        };
+      }
+
+      initCurrentGameState();
+      startTurnClock(state.activeRoom.turnSeconds);
+      updateStatusBar();
+      renderCurrentGame();
+      showToast(`${getGameName(state.gameType)} • AI Lv.${state.aiDifficulty}`, 'success');
+    }
+
+    function startLocalPassAndPlay() {
+      const secs = parseInt(document.getElementById('localTurnSeconds').value, 10);
+      state.activeRoom = {
+        id: 'LOCAL-2P',
+        gameType: state.gameType,
+        host: 'Player 1',
+        guest: 'Player 2',
+        bet: 0,
+        turnSeconds: isNaN(secs) ? 0 : secs,
+        isLocal: true
+      };
+      initCurrentGameState();
+      startTurnClock(state.activeRoom.turnSeconds);
+      updateStatusBar();
+      renderCurrentGame();
+      showToast(`${getGameName(state.gameType)} • 2 Players`, 'success');
+    }
+
+    // =========================================================================
+    // SẢNH PHÒNG & QUẢN LÝ CƯỢC CORE
+    // =========================================================================
+    function setQuickBet(val) {
+      document.getElementById('betAmountInput').value = val;
+    }
+
+    function seedInitialRooms() {
+      state.rooms = [
+        { id: 101, gameType: 'xiangqi', host: '0x88a1...3f29', bet: 5, turnSeconds: 30, status: 'open' },
+        { id: 102, gameType: 'chess', host: '0x41c9...8e10', bet: 10, turnSeconds: 60, status: 'open' },
+        { id: 103, gameType: 'caro', host: '0x95b2...11d4', bet: 2, turnSeconds: 20, status: 'open' },
+        { id: 104, gameType: 'oanquan', host: '0x33d7...77a1', bet: 3, turnSeconds: 30, status: 'open' },
+        { id: 105, gameType: 'baucua', host: '0x54e1...90c2', bet: 1, turnSeconds: 20, status: 'open' },
+        { id: 106, gameType: 'lights', host: '0x62f8...19b4', bet: 2, turnSeconds: 20, status: 'open' },
+        { id: 107, gameType: 'rabbit', host: '0x79a4...55e8', bet: 2, turnSeconds: 20, status: 'open' }
+      ];
+      state.roomCounter = 107;
+    }
+
+    function createRoom() {
+      const info = GAME_CATALOG[state.gameType];
+      const bet = parseFloat(document.getElementById('betAmountInput').value);
+      const turnSeconds = parseInt(document.getElementById('turnSecondsSelect').value, 10);
+
+      if (isNaN(bet) || bet < info.minBet) {
+        showToast(`Mức cược tối thiểu cho ${getGameName(state.gameType)} là ${info.minBet} CORE.`, 'warn');
+        return;
+      }
+      if (!validateBetAgainstBalance(bet, 1)) return;
+
+      adjustBalance(-bet);
+      const newRoom = {
+        id: ++state.roomCounter,
+        gameType: state.gameType,
+        host: state.walletAddress || '0x71C0...9A4F',
+        bet,
+        turnSeconds,
+        status: 'open'
+      };
+      state.rooms.unshift(newRoom);
+      state.activeRoom = { ...newRoom, guest: null };
+
+      initCurrentGameState();
+      renderLobby();
+      updateStatusBar();
+      renderCurrentGame();
+      showToast(`Đã tạo phòng #${newRoom.id} (${getGameName(state.gameType)} • ${bet} CORE).`, 'success');
+    }
+
+    function joinRoom(roomId) {
+      const room = state.rooms.find(r => r.id === roomId && r.status === 'open');
+      if (!room) {
+        showToast('Phòng không còn mở.', 'warn');
+        renderLobby();
+        return;
+      }
+      if (!validateBetAgainstBalance(room.bet, 1)) return;
+
+      adjustBalance(-room.bet);
+      room.status = 'playing';
+      state.activeRoom = { ...room, guest: state.walletAddress || '0x71C0...9A4F' };
+
+      if (room.gameType !== state.gameType) {
+        switchGameType(room.gameType);
+      } else {
+        initCurrentGameState();
+        renderCurrentGame();
+      }
+
+      renderLobby();
+      startTurnClock(room.turnSeconds);
+      updateStatusBar();
+      showToast(`Đã khớp kèo phòng #${room.id}! Tổng quỹ ${room.bet * 2} CORE.`, 'success');
+    }
+
+    function cancelOpenRoom(roomId) {
+      const idx = state.rooms.findIndex(r => r.id === roomId && r.status === 'open');
+      if (idx === -1) return;
+      const room = state.rooms[idx];
+      adjustBalance(room.bet);
+      state.rooms.splice(idx, 1);
+      if (state.activeRoom && state.activeRoom.id === roomId) {
+        state.activeRoom = null;
+        stopTurnClock();
+        updateStatusBar();
+      }
+      renderLobby();
+      showToast(`Đã đóng phòng #${roomId} và hoàn lại ${room.bet} CORE.`, 'info');
+    }
+
+    function renderLobby() {
+      const listEl = document.getElementById('lobbyList');
+      const dict = I18N[currentLang];
+      const openRooms = state.rooms.filter(r => r.status === 'open' && r.gameType === state.gameType);
+
+      if (openRooms.length === 0) {
+        const emptyText = currentLang === 'en'
+          ? `No open ${getGameName(state.gameType)} rooms yet. Create one!`
+          : `Chưa có phòng ${getGameName(state.gameType)} nào mở. Hãy tạo phòng mới!`;
+        listEl.innerHTML = `<div class="text-xs text-stone-500 italic py-6 text-center rounded-xl bg-stone-950/60 border border-stone-800/70">${emptyText}</div>`;
+        return;
+      }
+
+      const myAddr = state.walletAddress || '0x71C0...9A4F';
+      listEl.innerHTML = openRooms.map(r => {
+        const isMine = r.host === myAddr;
+        const timeLabel = r.turnSeconds > 0 ? `${r.turnSeconds}s` : '♾️';
+        return `
+          <div class="p-3 rounded-xl bg-stone-950/90 border border-stone-800 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-amber-300">#${r.id}</span>
+                <span class="text-xs font-bold text-emerald-300">${r.bet} CORE</span>
+                <span class="text-[11px] text-stone-400">• ${timeLabel}</span>
+              </div>
+              <p class="text-[11px] text-stone-400 mt-0.5">${dict.hostLabel}: <span class="text-stone-200 font-mono">${r.host}</span></p>
+            </div>
+            ${isMine
+              ? `<button onclick="cancelOpenRoom(${r.id})" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-rose-900/70 text-xs font-bold text-rose-200 border border-stone-700 transition">${dict.closeBtn}</button>`
+              : `<button onclick="joinRoom(${r.id})" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-xs font-extrabold text-stone-950 shadow transition">${dict.joinBtn}</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // ĐỒNG HỒ ĐẾM NGƯỢC & THỰC THI NƯỚC ĐI TỨC THÌ
+    // =========================================================================
+    function startTurnClock(seconds) {
+      stopTurnClock();
+      state.turnSeconds = seconds;
+      if (!seconds || seconds <= 0) {
+        state.timeLeft = 0;
+        document.getElementById('countdownText').textContent = '♾️';
+        return;
+      }
+      state.timeLeft = seconds;
+      document.getElementById('countdownText').textContent = `${state.timeLeft}s`;
+
+      state.timerId = setInterval(() => {
+        if (state.gameOver) {
+          stopTurnClock();
+          return;
+        }
+        state.timeLeft -= 1;
+        const el = document.getElementById('countdownText');
+        el.textContent = `${Math.max(0, state.timeLeft)}s`;
+        if (state.timeLeft <= 5) {
+          el.classList.remove('text-amber-400');
+          el.classList.add('text-rose-400');
+          playTone(880, 0.05, 'sine', 0.05);
+        } else {
+          el.classList.remove('text-rose-400');
+          el.classList.add('text-amber-400');
+        }
+
+        if (state.timeLeft <= 0) {
+          stopTurnClock();
+          handleTimeoutLoss();
+        }
+      }, 1000);
+    }
+
+    function stopTurnClock() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      if (state.aiTimeoutId) {
+        clearTimeout(state.aiTimeoutId);
+        state.aiTimeoutId = null;
+      }
+    }
+
+    function handleTimeoutLoss() {
+      if (state.gameOver) return;
+      const loserSide = state.turn;
+      const winnerSide = loserSide === 'red' ? 'black' : 'red';
+      const loserLabel = loserSide === 'red' ? 'Bên Đỏ' : 'Bên Đen';
+      finishMatch(winnerSide, `${loserLabel} hết thời gian suy nghĩ!`);
+    }
+
+    function switchTurn() {
+      state.turn = state.turn === 'red' ? 'black' : 'red';
+      updateStatusBar();
+      if (!state.gameOver && state.activeRoom && state.activeRoom.turnSeconds > 0) {
+        startTurnClock(state.activeRoom.turnSeconds);
+      }
+      if (!state.gameOver && state.playMode === 'ai' && state.turn === 'black') {
+        scheduleAiTurn();
+      }
+    }
+
+    function executeMoveNow(desc, applyFn) {
+      if (state.gameOver) return;
+      applyFn();
+      appendMoveHistory(desc);
+      if (!state.gameOver) {
+        switchTurn();
+      }
+      renderCurrentGame();
+    }
+
+    function updateStatusBar() {
+      const roomEl = document.getElementById('roomBadge');
+      const potEl = document.getElementById('potBadge');
+      const turnEl = document.getElementById('turnStatusText');
+      const dict = I18N[currentLang];
+      const info = GAME_CATALOG[state.gameType];
+      const gName = getGameName(state.gameType);
+
+      if (state.activeRoom) {
+        roomEl.textContent = `#${state.activeRoom.id} • ${gName}`;
+        const potVal = state.activeRoom.isAi
+          ? (state.activeRoom.bet * info.multiplier).toFixed(2)
+          : (state.activeRoom.bet * 2).toFixed(2);
+        potEl.textContent = state.activeRoom.bet > 0 ? `${dict.potPrefix}: ${potVal} CORE` : dict.practiceZero;
+      } else {
+        roomEl.textContent = `${dict.freeMode} • ${gName}`;
+        potEl.textContent = `${dict.potPrefix}: 0 CORE`;
+      }
+
+      if (state.gameOver) {
+        turnEl.textContent = currentLang === 'en'
+          ? `Match Ended — Winner: ${state.winner === 'red' ? 'Red' : 'Black'}`
+          : `Trận đấu đã kết thúc — Thắng: ${state.winner === 'red' ? 'Bên Đỏ' : 'Bên Đen'}`;
+        return;
+      }
+
+      const sideName = state.turn === 'red'
+        ? dict.sideRed
+        : (state.playMode === 'ai' ? dict.sideAi : dict.sideBlack);
+      turnEl.textContent = `${dict.turnPrefix} ${sideName}`;
+    }
+
+    function appendMoveHistory(text) {
+      const list = document.getElementById('moveHistoryList');
+      if (list.querySelector('p.italic')) list.innerHTML = '';
+      const row = document.createElement('div');
+      const prefix = state.turn === 'red' ? '🔴' : '⚫';
+      row.className = 'px-2.5 py-1.5 rounded-lg bg-stone-950/90 border border-stone-800/80 text-stone-200';
+      row.textContent = `${prefix} ${text}`;
+      list.prepend(row);
+      state.moveHistory.push(`${prefix} ${text}`);
+    }
+
+    function undoLastMove() {
+      if (state.playMode === 'pvp') {
+        showToast('Chế độ PvP sảnh không hỗ trợ đi lại.', 'warn');
+        return;
+      }
+      if (state.moveHistory.length === 0) {
+        showToast('Chưa có nước đi nào để hoàn tác.', 'info');
+        return;
+      }
+      initCurrentGameState();
+      state.moveHistory = [];
+      document.getElementById('moveHistoryList').innerHTML = `<p class="text-stone-500 italic">${I18N[currentLang].noMovesYet}</p>`;
+      renderCurrentGame();
+      updateStatusBar();
+      showToast('Đã đặt lại bàn cờ sạch để đi lại.', 'info');
+    }
+
+    function requestCancelWithPenalty() {
+      if (!state.activeRoom || state.activeRoom.bet <= 0 || state.gameOver) {
+        rematchGame();
+        return;
+      }
+      const bet = state.activeRoom.bet;
+      const penalty = Number((bet * CANCEL_PENALTY_RATE).toFixed(2));
+      const refund = Number((bet - penalty).toFixed(2));
+
+      stopTurnClock();
+      state.gameOver = true;
+      adjustBalance(refund);
+
+      openResultModal({
+        icon: '🏳️',
+        title: 'Đã Hủy Ván (Chịu Phạt 20%)',
+        subtitle: `Bạn xin dừng ván sớm nên chịu phạt ${penalty} CORE (20% mức cược ${bet} CORE).`,
+        payoutText: `Hoàn về ví của bạn: +${refund} CORE • Bồi thường đối thủ: +${penalty} CORE`
+      });
+      playLoseSound();
+    }
+
+    function finishMatch(winnerSide, reasonText) {
+      if (state.gameOver) return;
+      state.gameOver = true;
+      state.winner = winnerSide;
+      stopTurnClock();
+      updateStatusBar();
+
+      const room = state.activeRoom;
+      const info = GAME_CATALOG[state.gameType];
+      let payoutText = currentLang === 'en' ? 'Free practice match (0 CORE).' : 'Ván đấu giải trí (0 CORE).';
+
+      if (room && room.bet > 0) {
+        if (winnerSide === 'red') {
+          const prize = room.isAi
+            ? Number((room.bet * info.multiplier).toFixed(2))
+            : Number((room.bet * 2).toFixed(2));
+          adjustBalance(prize);
+          payoutText = `🎉 +${prize} CORE!`;
+          playWinSound();
+        } else {
+          payoutText = `-${room.bet} CORE.`;
+          playLoseSound();
+        }
+      } else {
+        if (winnerSide === 'red') playWinSound();
+        else playLoseSound();
+      }
+
+      openResultModal({
+        icon: winnerSide === 'red' ? '🏆' : '🤖',
+        title: winnerSide === 'red' ? (currentLang === 'en' ? 'Victory!' : 'Chiến Thắng!') : (currentLang === 'en' ? 'Defeated' : 'Thua Trận'),
+        subtitle: reasonText,
+        payoutText
+      });
+    }
+
+    function rematchGame() {
+      closeResultModal();
+      initCurrentGameState();
+      state.moveHistory = [];
+      document.getElementById('moveHistoryList').innerHTML = `<p class="text-stone-500 italic">${I18N[currentLang].noMovesYet}</p>`;
+      if (state.activeRoom && state.activeRoom.turnSeconds > 0) {
+        startTurnClock(state.activeRoom.turnSeconds);
+      }
+      updateStatusBar();
+      renderCurrentGame();
+    }
+
+    function openResultModal({ icon, title, subtitle, payoutText }) {
+      document.getElementById('modalIcon').textContent = icon;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalSubtitle').textContent = subtitle;
+      document.getElementById('modalPayoutBox').textContent = payoutText;
+      const modal = document.getElementById('resultModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResultModal() {
+      const modal = document.getElementById('resultModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // CHAT TRỰC TIẾP
+    // =========================================================================
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendChatMessage(shortAddr(state.walletAddress || '0x71C0...9A4F') || 'You', text, true);
+    }
+
+    function sendQuickChat(text) {
+      appendChatMessage(shortAddr(state.walletAddress || '0x71C0...9A4F') || 'You', text, true);
+    }
+
+    function appendChatMessage(sender, text, isMe = false) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = isMe
+        ? 'p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-100'
+        : 'p-2 rounded-xl bg-stone-950/80 border border-stone-800/80 text-stone-300';
+      div.innerHTML = `<span class="font-bold ${isMe ? 'text-amber-300' : 'text-sky-300'}">${sender}:</span> ${escapeHtml(text)}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // =========================================================================
+    // KHỞI TẠO & RENDER 14 TRÒ CHƠI
+    // =========================================================================
+    function initCurrentGameState() {
+      state.turn = 'red';
+      state.gameOver = false;
+      state.winner = null;
+      state.lastMove = null;
+
+      switch (state.gameType) {
+        case 'xiangqi': initXiangqi(); break;
+        case 'chess': initChess(); break;
+        case 'caro': initCaro(); break;
+        case 'oanquan': initOaQuan(); break;
+        case 'othello': initOthello(); break;
+        case 'go9': initGo9(); break;
+        case 'checkers': initCheckers(); break;
+        case 'ganh': initGanh(); break;
+        case 'jungle': initJungle(); break;
+        case 'ludo': initLudo(); break;
+        case 'pikachu': initPikachu(); break;
+        case 'baucua': initBauCua(); break;
+        case 'lights': initLights(); break;
+        case 'rabbit': initRabbit(); break;
+      }
+    }
+
+    function renderCurrentGame() {
+      const vp = document.getElementById('gameViewport');
+      if (!vp) return;
+      vp.classList.remove('board-smooth-enter');
+      void vp.offsetWidth;
+      vp.classList.add('board-smooth-enter');
+
+      switch (state.gameType) {
+        case 'xiangqi': renderXiangqi(vp); break;
+        case 'chess': renderChess(vp); break;
+        case 'caro': renderCaro(vp); break;
+        case 'oanquan': renderOaQuan(vp); break;
+        case 'othello': renderOthello(vp); break;
+        case 'go9': renderGo9(vp); break;
+        case 'checkers': renderCheckers(vp); break;
+        case 'ganh': renderGanh(vp); break;
+        case 'jungle': renderJungle(vp); break;
+        case 'ludo': renderLudo(vp); break;
+        case 'pikachu': renderPikachu(vp); break;
+        case 'baucua': renderBauCua(vp); break;
+        case 'lights': renderLights(vp); break;
+        case 'rabbit': renderRabbit(vp); break;
+      }
+    }
+
+    // --- 1. CỜ TƯỚNG (9x10) ---
+    function initXiangqi() {
+      const b = Array.from({ length: 10 }, () => Array(9).fill(null));
+      const back = ['R', 'N', 'B', 'A', 'K', 'A', 'B', 'N', 'R'];
+      for (let c = 0; c < 9; c++) {
+        b[0][c] = { side: 'black', type: back[c] };
+        b[9][c] = { side: 'red', type: back[c] };
+      }
+      b[2][1] = b[2][7] = { side: 'black', type: 'C' };
+      b[7][1] = b[7][7] = { side: 'red', type: 'C' };
+      for (let c = 0; c < 9; c += 2) {
+        b[3][c] = { side: 'black', type: 'P' };
+        b[6][c] = { side: 'red', type: 'P' };
+      }
+      state.xiangqi = { board: b, selected: null };
+    }
+
+    const XQ_LABELS = {
+      red: { K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵' },
+      black: { K: '將', A: '士', B: '象', N: '馬', R: '車', C: '砲', P: '卒' }
+    };
+
+    function isValidXiangqiMove(board, r1, c1, r2, c2) {
+      if (r1 === r2 && c1 === c2) return false;
+      const p = board[r1][c1];
+      if (!p) return false;
+      const target = board[r2][c2];
+      if (target && target.side === p.side) return false;
+
+      const dr = r2 - r1;
+      const dc = c2 - c1;
+      const adr = Math.abs(dr);
+      const adc = Math.abs(dc);
+
+      const countBetween = () => {
+        let cnt = 0;
+        if (r1 === r2) {
+          const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+          for (let c = minC + 1; c < maxC; c++) if (board[r1][c]) cnt++;
+        } else if (c1 === c2) {
+          const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+          for (let r = minR + 1; r < maxR; r++) if (board[r][c1]) cnt++;
+        }
+        return cnt;
+      };
+
+      switch (p.type) {
+        case 'R':
+          if (r1 !== r2 && c1 !== c2) return false;
+          return countBetween() === 0;
+        case 'C':
+          if (r1 !== r2 && c1 !== c2) return false;
+          const between = countBetween();
+          return target ? between === 1 : between === 0;
+        case 'N':
+          if (!((adr === 2 && adc === 1) || (adr === 1 && adc === 2))) return false;
+          if (adr === 2 && board[r1 + dr / 2][c1]) return false;
+          if (adc === 2 && board[r1][c1 + dc / 2]) return false;
+          return true;
+        case 'B':
+          if (adr !== 2 || adc !== 2) return false;
+          if (board[r1 + dr / 2][c1 + dc / 2]) return false;
+          if (p.side === 'red' && r2 < 5) return false;
+          if (p.side === 'black' && r2 > 4) return false;
+          return true;
+        case 'A':
+          if (adr !== 1 || adc !== 1) return false;
+          if (c2 < 3 || c2 > 5) return false;
+          return p.side === 'red' ? r2 >= 7 : r2 <= 2;
+        case 'K':
+          if (adr + adc !== 1) return false;
+          if (c2 < 3 || c2 > 5) return false;
+          return p.side === 'red' ? r2 >= 7 : r2 <= 2;
+        case 'P':
+          if (p.side === 'red') {
+            if (dr > 0) return false;
+            if (r1 >= 5) return dr === -1 && dc === 0;
+            return (dr === -1 && dc === 0) || (dr === 0 && adc === 1);
+          } else {
+            if (dr < 0) return false;
+            if (r1 <= 4) return dr === 1 && dc === 0;
+            return (dr === 1 && dc === 0) || (dr === 0 && adc === 1);
+          }
+      }
+      return false;
+    }
+
+    function renderXiangqi(container) {
+      const { board, selected } = state.xiangqi;
+      container.innerHTML = `
+        <div class="board-wood rounded-2xl p-2.5 sm:p-3 max-w-[430px] mx-auto">
+          <div class="grid grid-cols-9 gap-1">
+            ${board.map((row, r) => row.map((cell, c) => {
+              const isSel = selected && selected.r === r && selected.c === c;
+              const isLast = state.lastMove && ((state.lastMove.r1 === r && state.lastMove.c1 === c) || (state.lastMove.r2 === r && state.lastMove.c2 === c));
+              const isRiver = r === 4;
+              return `
+                <button onclick="onXiangqiClick(${r}, ${c})"
+                  class="aspect-square rounded-lg flex items-center justify-center relative ${isRiver ? 'bg-amber-900/20 border-b border-amber-900/40' : 'bg-amber-100/25 border border-amber-900/25'} hover:bg-amber-200/35 transition">
+                  ${cell ? `
+                    <span class="hanzi w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-base sm:text-lg font-black border-2 piece-token ${cell.side === 'red'
+                      ? 'bg-gradient-to-b from-amber-50 to-amber-200 text-red-700 border-red-700'
+                      : 'bg-gradient-to-b from-stone-100 to-stone-300 text-stone-900 border-stone-800'} ${isSel ? 'piece-selected' : ''} ${isLast ? 'last-move-ring' : ''}">
+                      ${XQ_LABELS[cell.side][cell.type]}
+                    </span>
+                  ` : `<span class="w-1.5 h-1.5 rounded-full bg-amber-950/35"></span>`}
+                </button>
+              `;
+            }).join('')).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function onXiangqiClick(r, c) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      const { board, selected } = state.xiangqi;
+      const clicked = board[r][c];
+
+      if (!selected) {
+        if (clicked && clicked.side === state.turn) {
+          state.xiangqi.selected = { r, c };
+          playMoveSound();
+          renderCurrentGame();
+        }
+        return;
+      }
+
+      if (selected.r === r && selected.c === c) {
+        state.xiangqi.selected = null;
+        renderCurrentGame();
+        return;
+      }
+
+      if (clicked && clicked.side === state.turn) {
+        state.xiangqi.selected = { r, c };
+        playMoveSound();
+        renderCurrentGame();
+        return;
+      }
+
+      if (isValidXiangqiMove(board, selected.r, selected.c, r, c)) {
+        const movingPiece = board[selected.r][selected.c];
+        const label = XQ_LABELS[movingPiece.side][movingPiece.type];
+        const desc = `${label} (${selected.r + 1},${selected.c + 1}) → (${r + 1},${c + 1})`;
+        const r1 = selected.r, c1 = selected.c;
+
+        executeMoveNow(desc, () => {
+          const captured = state.xiangqi.board[r][c];
+          state.xiangqi.board[r][c] = state.xiangqi.board[r1][c1];
+          state.xiangqi.board[r1][c1] = null;
+          state.xiangqi.selected = null;
+          state.lastMove = { r1, c1, r2: r, c2: c };
+          if (captured) playCaptureSound();
+          else playMoveSound();
+          if (captured && captured.type === 'K') {
+            finishMatch(state.turn, 'Đã ăn Tướng đối phương!');
+          }
+        });
+      } else {
+        showToast('Nước đi Cờ Tướng chưa hợp lệ.', 'warn');
+      }
+    }
+
+    // --- 2. CỜ VUA (8x8) ---
+    const CHESS_GLYPHS = {
+      w: { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' },
+      b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' }
+    };
+
+    function initChess() {
+      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+      for (let c = 0; c < 8; c++) {
+        b[0][c] = { side: 'b', type: back[c] };
+        b[1][c] = { side: 'b', type: 'P' };
+        b[6][c] = { side: 'w', type: 'P' };
+        b[7][c] = { side: 'w', type: back[c] };
+      }
+      state.chess = { board: b, selected: null };
+    }
+
+    function isValidChessMove(board, r1, c1, r2, c2) {
+      if (r1 === r2 && c1 === c2) return false;
+      const p = board[r1][c1];
+      if (!p) return false;
+      const target = board[r2][c2];
+      if (target && target.side === p.side) return false;
+
+      const dr = r2 - r1, dc = c2 - c1;
+      const adr = Math.abs(dr), adc = Math.abs(dc);
+
+      const clearPath = () => {
+        const stepR = Math.sign(dr), stepC = Math.sign(dc);
+        let cr = r1 + stepR, cc = c1 + stepC;
+        while (cr !== r2 || cc !== c2) {
+          if (board[cr][cc]) return false;
+          cr += stepR;
+          cc += stepC;
+        }
+        return true;
+      };
+
+      switch (p.type) {
+        case 'P': {
+          const dir = p.side === 'w' ? -1 : 1;
+          const startRow = p.side === 'w' ? 6 : 1;
+          if (dc === 0 && !target) {
+            if (dr === dir) return true;
+            if (r1 === startRow && dr === 2 * dir && !board[r1 + dir][c1]) return true;
+          }
+          if (adc === 1 && dr === dir && target && target.side !== p.side) return true;
+          return false;
+        }
+        case 'R':
+          return (r1 === r2 || c1 === c2) && clearPath();
+        case 'B':
+          return adr === adc && clearPath();
+        case 'Q':
+          return ((r1 === r2 || c1 === c2) || adr === adc) && clearPath();
+        case 'N':
+          return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+        case 'K':
+          return adr <= 1 && adc <= 1;
+      }
+      return false;
+    }
+
+    function renderChess(container) {
+      const { board, selected } = state.chess;
+      container.innerHTML = `
+        <div class="rounded-2xl overflow-hidden border-4 border-amber-900/70 max-w-[420px] mx-auto shadow-2xl grid grid-cols-8">
+          ${board.map((row, r) => row.map((cell, c) => {
+            const dark = (r + c) % 2 === 1;
+            const isSel = selected && selected.r === r && selected.c === c;
+            return `
+              <button onclick="onChessClick(${r}, ${c})"
+                class="aspect-square flex items-center justify-center ${dark ? 'bg-amber-800/80' : 'bg-amber-100/90'} hover:brightness-105 transition">
+                ${cell ? `
+                  <span class="text-2xl sm:text-3xl leading-none piece-token ${cell.side === 'w' ? 'text-amber-50 drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]' : 'text-stone-950'} ${isSel ? 'piece-selected' : ''}">
+                    ${CHESS_GLYPHS[cell.side][cell.type]}
+                  </span>
+                ` : ''}
+              </button>
+            `;
+          }).join('')).join('')}
+        </div>
+      `;
+    }
+
+    function onChessClick(r, c) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      const sideCode = state.turn === 'red' ? 'w' : 'b';
+      const { board, selected } = state.chess;
+      const clicked = board[r][c];
+
+      if (!selected) {
+        if (clicked && clicked.side === sideCode) {
+          state.chess.selected = { r, c };
+          playMoveSound();
+          renderCurrentGame();
+        }
+        return;
+      }
+
+      if (selected.r === r && selected.c === c) {
+        state.chess.selected = null;
+        renderCurrentGame();
+        return;
+      }
+
+      if (clicked && clicked.side === sideCode) {
+        state.chess.selected = { r, c };
+        playMoveSound();
+        renderCurrentGame();
+        return;
+      }
+
+      if (isValidChessMove(board, selected.r, selected.c, r, c)) {
+        const r1 = selected.r, c1 = selected.c;
+        const p = board[r1][c1];
+        const desc = `${CHESS_GLYPHS[p.side][p.type]} (${r1 + 1},${c1 + 1}) → (${r + 1},${c + 1})`;
+
+        executeMoveNow(desc, () => {
+          const captured = state.chess.board[r][c];
+          const moved = state.chess.board[r1][c1];
+          if (moved.type === 'P' && (r === 0 || r === 7)) moved.type = 'Q';
+          state.chess.board[r][c] = moved;
+          state.chess.board[r1][c1] = null;
+          state.chess.selected = null;
+          if (captured) playCaptureSound();
+          else playMoveSound();
+          if (captured && captured.type === 'K') {
+            finishMatch(state.turn, 'Đã bắt Vua đối phương!');
+          }
+        });
+      } else {
+        showToast('Nước đi Cờ Vua chưa hợp lệ.', 'warn');
+      }
+    }
+
+    // --- 3. CỜ CARO (12x12) ---
+    function initCaro() {
+      const size = 12;
+      state.caro = {
+        size,
+        board: Array.from({ length: size }, () => Array(size).fill(null))
+      };
+    }
+
+    function checkCaroWin(board, r, c, mark) {
+      const size = board.length;
+      const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+      for (const [dr, dc] of dirs) {
+        let count = 1;
+        for (let step = 1; step < 5; step++) {
+          const nr = r + dr * step, nc = c + dc * step;
+          if (nr < 0 || nr >= size || nc < 0 || nc >= size || board[nr][nc] !== mark) break;
+          count++;
+        }
+        for (let step = 1; step < 5; step++) {
+          const nr = r - dr * step, nc = c - dc * step;
+          if (nr < 0 || nr >= size || nc < 0 || nc >= size || board[nr][nc] !== mark) break;
+          count++;
+        }
+        if (count >= 5) return true;
+      }
+      return false;
+    }
+
+    function renderCaro(container) {
+      const { board } = state.caro;
+      container.innerHTML = `
+        <div class="rounded-2xl bg-stone-950/90 p-2 border border-amber-800/50 max-w-[430px] mx-auto grid grid-cols-12 gap-0.5">
+          ${board.map((row, r) => row.map((cell, c) => {
+            const isLast = state.lastMove && state.lastMove.r === r && state.lastMove.c === c;
+            return `
+              <button onclick="onCaroClick(${r}, ${c})"
+                class="aspect-square rounded bg-stone-900 hover:bg-stone-800 flex items-center justify-center text-xs sm:text-sm font-black ${isLast ? 'ring-2 ring-sky-400' : ''}">
+                ${cell === 'X' ? '<span class="text-rose-400">X</span>' : cell === 'O' ? '<span class="text-sky-400">O</span>' : ''}
+              </button>
+            `;
+          }).join('')).join('')}
+        </div>
+      `;
+    }
+
+    function onCaroClick(r, c) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      if (state.caro.board[r][c]) return;
+      const mark = state.turn === 'red' ? 'X' : 'O';
+      const desc = `Caro ${mark} (${r + 1}, ${c + 1})`;
+
+      executeMoveNow(desc, () => {
+        state.caro.board[r][c] = mark;
+        state.lastMove = { r, c };
+        playMoveSound();
+        if (checkCaroWin(state.caro.board, r, c, mark)) {
+          finishMatch(state.turn, `Nối đủ 5 quân ${mark} liên tiếp!`);
+        }
+      });
+    }
+
+    // --- 4. Ô ĂN QUAN ---
+    function initOaQuan() {
+      state.oanquan = {
+        board: [5, 5, 5, 5, 5, 10, 5, 5, 5, 5, 5, 10],
+        scores: { red: 0, black: 0 },
+        selectedPit: null
+      };
+    }
+
+    function renderOaQuan(container) {
+      const { board, scores } = state.oanquan;
+      const renderPit = (idx, label) => {
+        const isQuan = idx === 5 || idx === 11;
+        const canPick = !isQuan && ((state.turn === 'red' && idx >= 6 && idx <= 10) || (state.turn === 'black' && idx >= 0 && idx <= 4));
+        return `
+          <button onclick="onOaQuanClick(${idx})"
+            class="flex flex-col items-center justify-center rounded-xl border ${isQuan ? 'bg-amber-700/35 border-amber-400/60 h-24 sm:h-28' : 'bg-stone-900/90 border-stone-700 h-16 sm:h-20'} ${canPick ? 'hover:border-amber-400 cursor-pointer' : 'opacity-90'} transition p-1">
+            <span class="text-[10px] text-stone-400">${label}</span>
+            <span class="text-base sm:text-lg font-black text-amber-300">${board[idx]}</span>
+          </button>
+        `;
+      };
+
+      container.innerHTML = `
+        <div class="rounded-2xl bg-stone-950/90 border border-amber-800/40 p-3 max-w-[440px] mx-auto">
+          <div class="flex justify-between text-xs font-bold mb-2">
+            <span class="text-rose-300">🔴 Red: ${scores.red}</span>
+            <span class="text-sky-300">⚫ Black: ${scores.black}</span>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 items-center">
+            <div class="col-span-1">${renderPit(11, 'Quan')}</div>
+            <div class="col-span-5 grid grid-cols-5 gap-1.5">
+              ${[0, 1, 2, 3, 4].map(i => renderPit(i, `#${i + 1}`)).join('')}
+              ${[10, 9, 8, 7, 6].map(i => renderPit(i, `#${i + 1}`)).join('')}
+            </div>
+            <div class="col-span-1">${renderPit(5, 'Quan')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function onOaQuanClick(idx) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      const isValidSide = (state.turn === 'red' && idx >= 6 && idx <= 10) || (state.turn === 'black' && idx >= 0 && idx <= 4);
+      if (!isValidSide || state.oanquan.board[idx] <= 0) {
+        showToast('Hãy chọn ô dân thuộc lượt của bạn có quân.', 'warn');
+        return;
+      }
+
+      const desc = `Ô Ăn Quan #${idx + 1}`;
+      executeMoveNow(desc, () => {
+        const b = state.oanquan.board;
+        let stones = b[idx];
+        b[idx] = 0;
+        let cur = idx;
+        while (stones > 0) {
+          cur = (cur + 1) % 12;
+          b[cur] += 1;
+          stones--;
+        }
+        const nextIdx = (cur + 1) % 12;
+        if (nextIdx !== 5 && nextIdx !== 11 && b[nextIdx] > 0 && b[(nextIdx + 1) % 12] === 0) {
+          const gained = b[nextIdx];
+          b[nextIdx] = 0;
+          state.oanquan.scores[state.turn] += gained;
+          playCaptureSound();
+        } else {
+          playMoveSound();
+        }
+        if (b[5] === 0 && b[11] === 0) {
+          const winSide = state.oanquan.scores.red >= state.oanquan.scores.black ? 'red' : 'black';
+          finishMatch(winSide, `Hết 2 ô Quan! Đỏ ${state.oanquan.scores.red} — Đen ${state.oanquan.scores.black}`);
+        }
+      });
+    }
+
+    // --- 5. CỜ LẬT (OTHELLO 8x8) ---
+    function initOthello() {
+      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      b[3][3] = 'O'; b[3][4] = 'X';
+      b[4][3] = 'X'; b[4][4] = 'O';
+      state.othello = { board: b };
+    }
+
+    function getOthelloFlips(board, r, c, mark) {
+      if (board[r][c]) return [];
+      const opp = mark === 'X' ? 'O' : 'X';
+      const dirs = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+      const flips = [];
+      for (const [dr, dc] of dirs) {
+        const line = [];
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === opp) {
+          line.push([nr, nc]);
+          nr += dr;
+          nc += dc;
+        }
+        if (line.length > 0 && nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === mark) {
+          flips.push(...line);
+        }
+      }
+      return flips;
+    }
+
+    function renderOthello(container) {
+      const b = state.othello.board;
+      let xCnt = 0, oCnt = 0;
+      b.flat().forEach(v => { if (v === 'X') xCnt++; if (v === 'O') oCnt++; });
+
+      container.innerHTML = `
+        <div class="rounded-2xl bg-emerald-950/90 border-4 border-emerald-900 p-2 max-w-[400px] mx-auto">
+          <div class="flex justify-between text-xs font-bold mb-2 px-1">
+            <span class="text-rose-300">🔴 X: ${xCnt}</span>
+            <span class="text-sky-300">⚫ O: ${oCnt}</span>
+          </div>
+          <div class="grid grid-cols-8 gap-1">
+            ${b.map((row, r) => row.map((cell, c) => `
+              <button onclick="onOthelloClick(${r}, ${c})"
+                class="aspect-square rounded-md bg-emerald-800/85 hover:bg-emerald-700/85 flex items-center justify-center transition">
+                ${cell === 'X' ? '<span class="w-6 h-6 rounded-full bg-rose-500 shadow piece-token"></span>' : cell === 'O' ? '<span class="w-6 h-6 rounded-full bg-stone-950 border border-stone-400 shadow piece-token"></span>' : ''}
+              </button>
+            `).join('')).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function onOthelloClick(r, c) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      const mark = state.turn === 'red' ? 'X' : 'O';
+      const flips = getOthelloFlips(state.othello.board, r, c, mark);
+      if (flips.length === 0) {
+        showToast('Ô này không lật được quân đối phương.', 'warn');
+        return;
+      }
+
+      executeMoveNow(`Othello (${r + 1},${c + 1}) +${flips.length}`, () => {
+        state.othello.board[r][c] = mark;
+        flips.forEach(([fr, fc]) => { state.othello.board[fr][fc] = mark; });
+        playCaptureSound();
+
+        const flat = state.othello.board.flat();
+        if (!flat.includes(null)) {
+          const xCnt = flat.filter(v => v === 'X').length;
+          const oCnt = flat.filter(v => v === 'O').length;
+          finishMatch(xCnt >= oCnt ? 'red' : 'black', `X: ${xCnt} — O: ${oCnt}`);
+        }
+      });
+    }
+
+    // --- 6. CỜ VÂY (9x9) ---
+    function initGo9() {
+      state.go9 = {
+        board: Array.from({ length: 9 }, () => Array(9).fill(null)),
+        captures: { red: 0, black: 0 }
+      };
+    }
+
+    function renderGo9(container) {
+      const { board, captures } = state.go9;
+      container.innerHTML = `
+        <div class="board-wood rounded-2xl p-2.5 max-w-[400px] mx-auto">
+          <div class="flex justify-between text-xs font-extrabold text-stone-900 mb-1.5 px-1">
+            <span>🔴 ${captures.red}</span>
+            <button onclick="passGo9Turn()" class="px-2 py-0.5 rounded bg-stone-900 text-amber-200 text-[11px]">Pass</button>
+            <span>⚫ ${captures.black}</span>
+          </div>
+          <div class="grid grid-cols-9 gap-1">
+            ${board.map((row, r) => row.map((cell, c) => `
+              <button onclick="onGo9Click(${r}, ${c})"
+                class="aspect-square rounded-full border border-amber-950/25 flex items-center justify-center hover:bg-amber-950/10">
+                ${cell === 'B' ? '<span class="w-6 h-6 rounded-full bg-stone-950 shadow piece-token"></span>' : cell === 'W' ? '<span class="w-6 h-6 rounded-full bg-stone-50 border border-stone-400 shadow piece-token"></span>' : ''}
+              </button>
+            `).join('')).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function onGo9Click(r, c) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      if (state.go9.board[r][c]) return;
+      const stone = state.turn === 'red' ? 'B' : 'W';
+      executeMoveNow(`Go (${r + 1},${c + 1})`, () => {
+        state.go9.board[r][c] = stone;
+        playMoveSound();
+      });
+    }
+
+    function passGo9Turn() {
+      if (state.gameOver) return;
+      appendMoveHistory('Pass Go');
+      switchTurn();
+    }
+
+    // --- 7. CỜ ĐAM (8x8) ---
+    function initCheckers() {
+      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = { side: 'b', king: false };
+      }
+      for (let r = 5; r < 8; r++) {
+        for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = { side: 'w', king: false };
+      }
+      state.checkers = { board: b, selected: null };
+    }
+
+    function renderCheckers(container) {
+      const { board, selected } = state.checkers;
+      container.innerHTML = `
+        <div class="rounded-2xl overflow-hidden border-4 border-stone-700 max-w-[400px] mx-auto grid grid-cols-8">
+          ${board.map((row, r) => row.map((cell, c) => {
+            const dark = (r + c) % 2 === 1;
+            const isSel = selected && selected.r === r && selected.c === c;
+            return `
+              <button onclick="onCheckersClick(${r}, ${c})"
+                class="aspect-square flex items-center justify-center ${dark ? 'bg-stone-800' : 'bg-amber-100/80'}">
+                ${cell ? `<span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-black piece-token ${cell.side === 'w' ? 'bg-rose-500 text-white' : 'bg-sky-500 text-stone-950'} ${isSel ? 'piece-selected' : ''}">${cell.king ? '👑' : ''}</span>` : ''}
+              </button>
+            `;
+          }).join('')).join('')}
+        </div>
+      `;
+    }
+
+    function onCheckersClick(r, c) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      const side = state.turn === 'red' ? 'w' : 'b';
+      const { board, selected } = state.checkers;
+      const cell = board[r][c];
+
+      if (!selected) {
+        if (cell && cell.side === side) {
+          state.checkers.selected = { r, c };
+          playMoveSound();
+          renderCurrentGame();
+        }
+        return;
+      }
+
+      const r1 = selected.r, c1 = selected.c;
+      const dr = r - r1, dc = c - c1;
+      const dir = side === 'w' ? -1 : 1;
+      if (!cell && Math.abs(dc) === 1 && dr === dir) {
+        executeMoveNow(`Checkers (${r1 + 1},${c1 + 1}) → (${r + 1},${c + 1})`, () => {
+          const p = state.checkers.board[r1][c1];
+          if ((side === 'w' && r === 0) || (side === 'b' && r === 7)) p.king = true;
+          state.checkers.board[r][c] = p;
+          state.checkers.board[r1][c1] = null;
+          state.checkers.selected = null;
+          playMoveSound();
+        });
+      } else if (!cell && Math.abs(dc) === 2 && dr === 2 * dir) {
+        const mr = r1 + dir, mc = c1 + dc / 2;
+        const mid = board[mr][mc];
+        if (mid && mid.side !== side) {
+          executeMoveNow(`Checkers Jump (${r1 + 1},${c1 + 1}) → (${r + 1},${c + 1})`, () => {
+            state.checkers.board[mr][mc] = null;
+            state.checkers.board[r][c] = state.checkers.board[r1][c1];
+            state.checkers.board[r1][c1] = null;
+            state.checkers.selected = null;
+            playCaptureSound();
+          });
+        }
+      } else {
+        state.checkers.selected = null;
+        renderCurrentGame();
+      }
+    }
+
+    // --- 8. CỜ GÁNH (5x5) ---
+    function initGanh() {
+      const b = Array.from({ length: 5 }, () => Array(5).fill(null));
+      for (let c = 0; c < 5; c++) b[0][c] = 'B';
+      b[1][0] = 'B'; b[1][4] = 'B';
+      b[2][0] = 'B'; b[2][4] = 'R';
+      b[3][0] = 'R'; b[3][4] = 'R';
+      for (let c = 0; c < 5; c++) b[4][c] = 'R';
+      state.ganh = { board: b, selected: null };
+    }
+
+    function renderGanh(container) {
+      const { board, selected } = state.ganh;
+      container.innerHTML = `
+        <div class="board-wood rounded-2xl p-3 max-w-[360px] mx-auto grid grid-cols-5 gap-2">
+          ${board.map((row, r) => row.map((cell, c) => {
+            const isSel = selected && selected.r === r && selected.c === c;
+            return `
+              <button onclick="onGanhClick(${r}, ${c})"
+                class="aspect-square rounded-xl bg-amber-100/35 border border-amber-950/35 flex items-center justify-center">
+                ${cell ? `<span class="w-8 h-8 rounded-full piece-token ${cell === 'R' ? 'bg-rose-600' : 'bg-stone-900'} ${isSel ? 'piece-selected' : ''}"></span>` : ''}
+              </button>
+            `;
+          }).join('')).join('')}
+        </div>
+      `;
+    }
+
+    function onGanhClick(r, c) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      const mark = state.turn === 'red' ? 'R' : 'B';
+      const { board, selected } = state.ganh;
+      if (!selected) {
+        if (board[r][c] === mark) {
+          state.ganh.selected = { r, c };
+          playMoveSound();
+          renderCurrentGame();
+        }
+        return;
+      }
+      const r1 = selected.r, c1 = selected.c;
+      if (!board[r][c] && Math.abs(r - r1) + Math.abs(c - c1) === 1) {
+        executeMoveNow(`Co Ganh (${r1 + 1},${c1 + 1}) → (${r + 1},${c + 1})`, () => {
+          state.ganh.board[r][c] = mark;
+          state.ganh.board[r1][c1] = null;
+          state.ganh.selected = null;
+          const opp = mark === 'R' ? 'B' : 'R';
+          if (c > 0 && c < 4 && state.ganh.board[r][c - 1] === opp && state.ganh.board[r][c + 1] === opp) {
+            state.ganh.board[r][c - 1] = state.ganh.board[r][c + 1] = mark;
+            playCaptureSound();
+          } else {
+            playMoveSound();
+          }
+        });
+      } else {
+        state.ganh.selected = null;
+        renderCurrentGame();
+      }
+    }
+
+    // --- 9. CỜ THÚ (7x9) ---
+    function initJungle() {
+      const b = Array.from({ length: 9 }, () => Array(7).fill(null));
+      b[0][0] = { side: 'b', rank: 8, icon: '🐘' };
+      b[0][6] = { side: 'b', rank: 7, icon: '🦁' };
+      b[1][1] = { side: 'b', rank: 6, icon: '🐯' };
+      b[8][6] = { side: 'r', rank: 8, icon: '🐘' };
+      b[8][0] = { side: 'r', rank: 7, icon: '🦁' };
+      b[7][5] = { side: 'r', rank: 6, icon: '🐯' };
+      state.jungle = { board: b, selected: null };
+    }
+
+    function renderJungle(container) {
+      const { board, selected } = state.jungle;
+      container.innerHTML = `
+        <div class="rounded-2xl bg-lime-950/85 border-2 border-lime-700/60 p-2 max-w-[400px] mx-auto grid grid-cols-7 gap-1">
+          ${board.map((row, r) => row.map((cell, c) => {
+            const isWater = r >= 3 && r <= 5 && ((c >= 1 && c <= 2) || (c >= 4 && c <= 5));
+            const isSel = selected && selected.r === r && selected.c === c;
+            return `
+              <button onclick="onJungleClick(${r}, ${c})"
+                class="aspect-square rounded-lg flex items-center justify-center text-lg ${isWater ? 'bg-sky-900/70 border border-sky-500/30' : 'bg-lime-900/60 border border-lime-700/30'}">
+                ${cell ? `<span class="w-8 h-8 rounded-full flex items-center justify-center piece-token ${cell.side === 'r' ? 'bg-rose-500/30 ring-1 ring-rose-400' : 'bg-amber-500/30 ring-1 ring-amber-400'} ${isSel ? 'piece-selected' : ''}">${cell.icon}</span>` : ''}
+              </button>
+            `;
+          }).join('')).join('')}
+        </div>
+      `;
+    }
+
+    function onJungleClick(r, c) {
+      if (state.gameOver || (state.playMode === 'ai' && state.turn === 'black')) return;
+      const side = state.turn === 'red' ? 'r' : 'b';
+      const { board, selected } = state.jungle;
+      const target = board[r][c];
+      const isWater = r >= 3 && r <= 5 && ((c >= 1 && c <= 2) || (c >= 4 && c <= 5));
+
+      if (!selected) {
+        if (target && target.side === side) {
+          state.jungle.selected = { r, c };
+          playMoveSound();
+          renderCurrentGame();
+        }
+        return;
+      }
+
+      const r1 = selected.r, c1 = selected.c;
+      const p = board[r1][c1];
+      if (Math.abs(r - r1) + Math.abs(c - c1) === 1 && !isWater && (!target || target.side !== side)) {
+        executeMoveNow(`${p.icon} (${r1 + 1},${c1 + 1}) → (${r + 1},${c + 1})`, () => {
+          state.jungle.board[r][c] = p;
+          state.jungle.board[r1][c1] = null;
+          state.jungle.selected = null;
+          if (target) playCaptureSound();
+          else playMoveSound();
+        });
+      } else {
+        state.jungle.selected = null;
+        renderCurrentGame();
+      }
+    }
+
+    // --- 10. CỜ CÁ NGỰA (ĐƯỜNG ĐUA 20 Ô) ---
+    function initLudo() {
+      state.ludo = { redPos: 0, bluePos: 0, dice: 1 };
+    }
+
+    function renderLudo(container) {
+      const { redPos, bluePos, dice } = state.ludo;
+      const cells = Array.from({ length: 20 }, (_, i) => i);
+      const rollBtnText = currentLang === 'en' ? '🎲 Roll Ludo Dice' : '🎲 Tung Xúc Xắc Cá Ngựa';
+      container.innerHTML = `
+        <div class="rounded-2xl bg-stone-950/90 border border-amber-800/40 p-3 max-w-[430px] mx-auto">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-rose-300">🔴 ${redPos}/20</span>
+            <span class="px-3 py-1 rounded-xl bg-amber-500 text-stone-950 font-black text-sm">🎲 ${dice}</span>
+            <span class="text-xs font-bold text-sky-300">🔵 ${bluePos}/20</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 mb-3">
+            ${cells.map(idx => `
+              <div class="aspect-square rounded-lg bg-stone-900 border border-stone-700 flex flex-col items-center justify-center text-[11px] font-bold relative">
+                <span class="text-stone-500">${idx + 1}</span>
+                <div class="flex gap-1 mt-0.5">
+                  ${redPos === idx + 1 ? '<span class="w-3 h-3 rounded-full bg-rose-500"></span>' : ''}
+                  ${bluePos === idx + 1 ? '<span class="w-3 h-3 rounded-full bg-sky-400"></span>' : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <button onclick="rollLudoDice()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 font-extrabold text-xs sm:text-sm text-stone-950">
+            ${rollBtnText}
+          </button>
+        </div>
+      `;
+    }
+
+    function rollLudoDice() {
+      if (state.gameOver) return;
+      const roll = Math.floor(Math.random() * 6) + 1;
+      state.ludo.dice = roll;
+      const desc = `Ludo +${roll}`;
+      executeMoveNow(desc, () => {
+        if (state.turn === 'red') {
+          state.ludo.redPos = Math.min(20, state.ludo.redPos + roll);
+          playMoveSound();
+          if (state.ludo.redPos >= 20) finishMatch('red', 'Quân Đỏ về đích ô 20 trước!');
+        } else {
+          state.ludo.bluePos = Math.min(20, state.ludo.bluePos + roll);
+          playMoveSound();
+          if (state.ludo.bluePos >= 20) finishMatch('black', 'Quân Xanh về đích ô 20 trước!');
+        }
+      });
+    }
+
+    // --- 11. PIKACHU NỐI THÚ (9×9 = 81 Ô: 40 CẶP + 1 Ô SAO GIỮA) ---
+    function initPikachu() {
+      const icons = ['⚡', '🦊', '🐼', '🐸', '🐙', '🦄', '🐯', '🦁', '🐨', '🐶', '🐱', '🐵', '🐧', '🐢', '🐳', '🦋', '🐞', '🦀', '🍎', '🍓'];
+      const pool = [];
+      for (let i = 0; i < 40; i++) {
+        const ic = icons[i % icons.length];
+        pool.push(ic, ic);
+      }
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      pool.splice(40, 0, '⭐');
+      state.pikachu = { grid: pool, selected: null, pairsLeft: 40, hintPair: null };
+    }
+
+    function renderPikachu(container) {
+      const { grid, selected, pairsLeft, hintPair } = state.pikachu;
+      const headerLeft = currentLang === 'en' ? '9×9 Grid • Match pairs' : 'Bàn 9×9 • Ghép cặp thú giống nhau';
+      const headerRight = currentLang === 'en' ? `${pairsLeft}/40 pairs left` : `Còn ${pairsLeft}/40 cặp`;
+      const hintBtnText = currentLang === 'en' ? '💡 Hint' : '💡 Gợi ý';
+      const shuffleBtnText = currentLang === 'en' ? '🔀 Shuffle' : '🔀 Đảo ô';
+
+      container.innerHTML = `
+        <div class="rounded-2xl bg-stone-950/90 border border-sky-700/40 p-2.5 sm:p-3 max-w-[450px] mx-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold mb-2 text-sky-300">
+            <span>${headerLeft}</span>
+            <div class="flex items-center gap-1.5">
+              <span>${headerRight}</span>
+              <button onclick="hintPikachuPair()" class="px-2 py-0.5 rounded bg-sky-900/70 hover:bg-sky-800 text-sky-200 border border-sky-600/40 text-[11px]">${hintBtnText}</button>
+              <button onclick="shufflePikachuGrid()" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-amber-200 border border-stone-600 text-[11px]">${shuffleBtnText}</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-9 gap-1">
+            ${grid.map((icon, idx) => {
+              const isStar = icon === '⭐';
+              const isHint = hintPair && (hintPair[0] === idx || hintPair[1] === idx);
+              return `
+                <button onclick="onPikachuClick(${idx})"
+                  class="aspect-square rounded-lg border flex items-center justify-center text-base sm:text-lg transition ${isStar
+                    ? 'bg-amber-500/25 border-amber-400 text-amber-300 shadow-inner'
+                    : selected === idx
+                      ? 'bg-sky-500/35 border-amber-300 scale-105 z-10'
+                      : isHint
+                        ? 'bg-emerald-500/25 border-emerald-400 animate-pulse'
+                        : icon
+                          ? 'bg-stone-900 border-stone-700/90 hover:border-sky-400'
+                          : 'bg-stone-950/30 border-stone-900/40 opacity-20 pointer-events-none'}">
+                  ${icon || ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function hintPikachuPair() {
+      if (state.gameOver) return;
+      const { grid } = state.pikachu;
+      const map = new Map();
+      for (let i = 0; i < grid.length; i++) {
+        const ic = grid[i];
+        if (!ic || ic === '⭐') continue;
+        if (map.has(ic)) {
+          state.pikachu.hintPair = [map.get(ic), i];
+          playMoveSound();
+          renderCurrentGame();
+          return;
+        }
+        map.set(ic, i);
+      }
+    }
+
+    function shufflePikachuGrid() {
+      if (state.gameOver) return;
+      const { grid } = state.pikachu;
+      const activeIndices = [];
+      const activeIcons = [];
+      for (let i = 0; i < grid.length; i++) {
+        if (grid[i] && grid[i] !== '⭐') {
+          activeIndices.push(i);
+          activeIcons.push(grid[i]);
+        }
+      }
+      for (let i = activeIcons.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [activeIcons[i], activeIcons[j]] = [activeIcons[j], activeIcons[i]];
+      }
+      activeIndices.forEach((pos, idx) => { grid[pos] = activeIcons[idx]; });
+      state.pikachu.selected = null;
+      state.pikachu.hintPair = null;
+      playMoveSound();
+      renderCurrentGame();
+    }
+
+    function onPikachuClick(idx) {
+      if (state.gameOver) return;
+      const { grid, selected } = state.pikachu;
+      const clickedIcon = grid[idx];
+      if (!clickedIcon) return;
+
+      if (clickedIcon === '⭐') {
+        showToast('Ô ⭐ trung tâm! Hãy ghép các cặp thú xung quanh.', 'info');
+        return;
+      }
+
+      if (selected === null) {
+        state.pikachu.selected = idx;
+        state.pikachu.hintPair = null;
+        playMoveSound();
+        renderCurrentGame();
+        return;
+      }
+
+      if (selected === idx) {
+        state.pikachu.selected = null;
+        renderCurrentGame();
+        return;
+      }
+
+      if (grid[selected] === clickedIcon) {
+        const a = selected, b = idx;
+        executeMoveNow(`Pikachu 9×9 ${clickedIcon}`, () => {
+          state.pikachu.grid[a] = null;
+          state.pikachu.grid[b] = null;
+          state.pikachu.selected = null;
+          state.pikachu.hintPair = null;
+          state.pikachu.pairsLeft -= 1;
+          playCaptureSound();
+          if (state.pikachu.pairsLeft <= 0) {
+            state.pikachu.grid[40] = null;
+            finishMatch('red', 'Đã nối hết toàn bộ 40 cặp thú Pikachu 9×9!');
+          }
+        });
+      } else {
+        state.pikachu.selected = idx;
+        playMoveSound();
+        renderCurrentGame();
+      }
+    }
+
+    // --- 12. BẦU CUA (NỐI TRỰC TIẾP ABI playBauCua & RoundPlayed) ---
+    const BAU_CUA_ITEMS = [
+      { key: 'nai', code: 0, labelVi: 'Nai', labelEn: 'Deer', icon: '🦌' },
+      { key: 'bau', code: 1, labelVi: 'Bầu', labelEn: 'Gourd', icon: '🍐' },
+      { key: 'ga', code: 2, labelVi: 'Gà', labelEn: 'Rooster', icon: '🐓' },
+      { key: 'ca', code: 3, labelVi: 'Cá', labelEn: 'Fish', icon: '🐟' },
+      { key: 'cua', code: 4, labelVi: 'Cua', labelEn: 'Crab', icon: '🦀' },
+      { key: 'tom', code: 5, labelVi: 'Tôm', labelEn: 'Shrimp', icon: '🦐' }
+    ];
+
+    function initBauCua() {
+      state.baucua = {
+        unitBet: state.baucua?.unitBet || 0.1,
+        bets: { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 },
+        dice: ['🦀', '🦐', '🐟'],
+        rolling: false
+      };
+    }
+
+    function setBauCuaUnitBet(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return;
+      state.baucua.unitBet = Number(num.toFixed(4));
+      renderCurrentGame();
+    }
+
+    function getTotalBauCuaBet() {
+      return Object.values(state.baucua.bets).reduce((sum, v) => sum + Number(v || 0), 0);
+    }
+
+    function renderBauCua(container) {
+      const { bets, dice, rolling, unitBet } = state.baucua;
+      const totalBet = getTotalBauCuaBet();
+      const presets = [0.01, 0.1, 0.5, 1, 5];
+      const unitLabel = currentLang === 'en' ? 'Stake per click:' : 'Giá cược mỗi lần bấm linh vật:';
+      const resetLabel = currentLang === 'en' ? 'Reset' : 'Đặt Lại';
+      const rollLabel = currentLang === 'en' ? `🎲 Shake Dice (${totalBet.toFixed(2)} CORE)` : `🎲 Xóc Đĩa (${totalBet.toFixed(2)} CORE)`;
+
+      container.innerHTML = `
+        <div class="rounded-2xl bg-stone-950/90 border border-amber-700/40 p-3 max-w-[430px] mx-auto">
+          <div class="flex items-center justify-center gap-3 mb-3">
+            ${dice.map(d => `<div class="w-14 h-14 rounded-2xl bg-amber-100 text-stone-900 flex items-center justify-center text-3xl shadow-inner">${d}</div>`).join('')}
+          </div>
+
+          <div class="mb-3 p-2.5 rounded-xl bg-stone-900/90 border border-stone-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-amber-300">${unitLabel}</span>
+              <div class="flex items-center gap-1">
+                <input type="number" min="0.001" step="0.01" value="${unitBet}"
+                  onchange="setBauCuaUnitBet(this.value)"
+                  class="w-24 rounded-lg bg-stone-950 border border-amber-500/50 px-2 py-1 text-xs font-extrabold text-amber-200 text-right focus:outline-none" />
+                <span class="text-[11px] font-bold text-stone-400">CORE</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${presets.map(p => `
+                <button type="button" onclick="setBauCuaUnitBet(${p})"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${Math.abs(unitBet - p) < 1e-6
+                    ? 'bg-amber-500 text-stone-950 shadow'
+                    : 'bg-stone-800 hover:bg-stone-700 text-stone-200'}">
+                  ${p} CORE
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            ${BAU_CUA_ITEMS.map(item => `
+              <button onclick="addBauCuaBet('${item.key}')"
+                class="p-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 border ${bets[item.key] > 0 ? 'border-amber-400 bg-amber-500/10' : 'border-stone-700'} flex flex-col items-center transition">
+                <span class="text-2xl">${item.icon}</span>
+                <span class="text-xs font-bold text-stone-200 mt-1">${currentLang === 'en' ? item.labelEn : item.labelVi}</span>
+                <span class="text-[11px] font-extrabold text-amber-300">${Number(bets[item.key] || 0).toFixed(2)} CORE</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex gap-2">
+            <button onclick="clearBauCuaBets()" class="px-3 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-stone-200">${resetLabel}</button>
+            <button ${rolling ? 'disabled' : ''} onclick="rollBauCua()"
+              class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-red-600 hover:brightness-110 font-extrabold text-xs sm:text-sm text-white shadow">
+              ${rollLabel}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function addBauCuaBet(key) {
+      if (state.baucua.rolling) return;
+      const step = state.baucua.unitBet || 0.1;
+      const nextTotal = Number((getTotalBauCuaBet() + step).toFixed(4));
+      if (nextTotal > getActiveBalance()) {
+        showToast('Số dư không đủ', 'warn');
+        showToast('Hãy đặt cược thấp hơn số dư ví hiện có.', 'info');
+        return;
+      }
+      state.baucua.bets[key] = Number(((state.baucua.bets[key] || 0) + step).toFixed(4));
+      playMoveSound();
+      renderCurrentGame();
+    }
+
+    function clearBauCuaBets() {
+      if (state.baucua.rolling) return;
+      state.baucua.bets = { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
+      renderCurrentGame();
+    }
+
+    async function rollBauCua() {
+      if (state.baucua.rolling) return;
+      const totalBet = getTotalBauCuaBet();
+      if (totalBet <= 0) {
+        showToast('Hãy chọn ít nhất 1 linh vật để đặt cược.', 'warn');
+        return;
+      }
+
+      if (!validateBetAgainstBalance(totalBet, 1)) return;
+
+      const activeEntries = BAU_CUA_ITEMS.filter(it => state.baucua.bets[it.key] > 0);
+      const allSameBet = activeEntries.every(it => Math.abs(state.baucua.bets[it.key] - state.baucua.bets[activeEntries[0].key]) < 1e-6);
+
+      if (state.useRealChain && window.ethereum && window.ethers && state.walletAddress && allSameBet) {
+        try {
+          const provider = new ethers.BrowserProvider(window.ethereum);
+          await ensureCoreMainnet(provider);
+          const signer = await provider.getSigner();
+          const contract = new ethers.Contract(HOUSE_CONTRACT_ADDRESS, HOUSE_CONTRACT_ABI, signer);
+
+          const choices = activeEntries.map(it => it.code);
+          const totalWei = ethers.parseEther(totalBet.toFixed(6));
+
+          state.baucua.rolling = true;
+          renderCurrentGame();
+          showToast('Vui lòng xác nhận giao dịch playBauCua trên ví Core...', 'info');
+
+          const tx = await contract.playBauCua(choices, { value: totalWei });
+          const receipt = await tx.wait();
+
+          let diceCodes = null;
+          let payoutWei = 0n;
+          for (const log of receipt.logs || []) {
+            try {
+              const parsed = contract.interface.parseLog(log);
+              if (parsed && parsed.name === 'RoundPlayed') {
+                diceCodes = Array.from(parsed.args.dice).map(Number);
+                payoutWei = BigInt(parsed.args.totalPayout);
+                break;
+              }
+            } catch (_) {}
+          }
+
+          const finalItems = diceCodes
+            ? diceCodes.map(code => BAU_CUA_ITEMS.find(x => x.code === code) || BAU_CUA_ITEMS[0])
+            : Array.from({ length: 3 }, () => BAU_CUA_ITEMS[Math.floor(Math.random() * BAU_CUA_ITEMS.length)]);
+
+          state.baucua.dice = finalItems.map(x => x.icon);
+          state.baucua.rolling = false;
+
+          const payoutCore = Number(ethers.formatEther(payoutWei));
+          const balWei = await provider.getBalance(state.walletAddress);
+          state.realCoreBalance = Number(ethers.formatEther(balWei));
+          await refreshHouseVaultBalance();
+
+          const resNames = finalItems.map(x => currentLang === 'en' ? x.labelEn : x.labelVi).join(' - ');
+          appendMoveHistory(`Bau Cua [On-chain]: ${resNames}`);
+          clearBauCuaBets();
+
+          if (payoutCore > 0) {
+            playWinSound();
+            openResultModal({
+              icon: '🦀',
+              title: 'Trúng Bầu Cua On-chain!',
+              subtitle: `Kết quả: ${resNames}`,
+              payoutText: `+${payoutCore.toFixed(4)} CORE`
+            });
+          } else {
+            playLoseSound();
+            openResultModal({
+              icon: '🎲',
+              title: 'Chưa Trúng Lượt Này',
+              subtitle: `Kết quả: ${resNames}`,
+              payoutText: `-${totalBet.toFixed(2)} CORE`
+            });
+          }
+          return;
+        } catch (err) {
+          state.baucua.rolling = false;
+          renderCurrentGame();
+          showToast('Giao dịch playBauCua thất bại/bị hủy: ' + (err.shortMessage || err.message || ''), 'warn');
+          return;
+        }
+      }
+
+      adjustBalance(-totalBet);
+      state.baucua.rolling = true;
+      renderCurrentGame();
+
+      let ticks = 0;
+      const iv = setInterval(() => {
+        state.baucua.dice = Array.from({ length: 3 }, () => BAU_CUA_ITEMS[Math.floor(Math.random() * BAU_CUA_ITEMS.length)].icon);
+        renderCurrentGame();
+        ticks++;
+        if (ticks >= 8) {
+          clearInterval(iv);
+          const finalItems = Array.from({ length: 3 }, () => BAU_CUA_ITEMS[Math.floor(Math.random() * BAU_CUA_ITEMS.length)]);
+          state.baucua.dice = finalItems.map(x => x.icon);
+          state.baucua.rolling = false;
+
+          let winAmount = 0;
+          finalItems.forEach(item => {
+            const stake = state.baucua.bets[item.key] || 0;
+            if (stake > 0) winAmount += stake * 2;
+          });
+
+          const resNames = finalItems.map(x => currentLang === 'en' ? x.labelEn : x.labelVi).join(' - ');
+          appendMoveHistory(`Bau Cua: ${resNames}`);
+          clearBauCuaBets();
+
+          if (winAmount > 0) {
+            adjustBalance(winAmount);
+            playWinSound();
+            openResultModal({
+              icon: '🦀',
+              title: currentLang === 'en' ? 'Bau Cua Win!' : 'Trúng Bầu Cua!',
+              subtitle: resNames,
+              payoutText: `+${winAmount.toFixed(2)} CORE!`
+            });
+          } else {
+            playLoseSound();
+            openResultModal({
+              icon: '🎲',
+              title: currentLang === 'en' ? 'No Hit This Round' : 'Chưa Trúng Lượt Này',
+              subtitle: resNames,
+              payoutText: `-${totalBet.toFixed(2)} CORE.`
+            });
+          }
+        }
+      }, 90);
+    }
+
+    // --- 13. 12 BÓNG ĐÈN (CHỌN NHIỀU BÓNG CÙNG LÚC, TRÚNG 1 BÓNG ĂN x10) ---
+    function initLights() {
+      state.lights = {
+        selectedBulbs: [1],
+        unitBet: state.lights?.unitBet || 0.5,
+        winningBulb: null,
+        spinning: false
+      };
+    }
+
+    function setLightsUnitBet(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return;
+      state.lights.unitBet = Number(num.toFixed(4));
+      renderCurrentGame();
+    }
+
+    function toggleBulbSelection(num) {
+      if (state.lights.spinning) return;
+      const list = state.lights.selectedBulbs;
+      const idx = list.indexOf(num);
+      if (idx !== -1) {
+        if (list.length === 1) {
+          showToast('Cần giữ ít nhất 1 bóng đèn được chọn.', 'info');
+          return;
+        }
+        list.splice(idx, 1);
+      } else {
+        list.push(num);
+        list.sort((a, b) => a - b);
+      }
+      playMoveSound();
+      renderCurrentGame();
+    }
+
+    function clearBulbsToOne() {
+      if (state.lights.spinning) return;
+      state.lights.selectedBulbs = [1];
+      renderCurrentGame();
+    }
+
+    function renderLights(container) {
+      const { selectedBulbs, unitBet, winningBulb, spinning } = state.lights;
+      const count = selectedBulbs.length;
+      const totalBet = Number((count * unitBet).toFixed(4));
+      const potentialWin = Number((unitBet * 10).toFixed(2));
+      const presets = [0.1, 0.5, 1, 5];
+
+      const topLeft = currentLang === 'en'
+        ? `Pick 1–12 bulbs (${count} selected)`
+        : `Chọn nhiều bóng đèn (Đã chọn ${count} bóng)`;
+      const topRight = currentLang === 'en'
+        ? `Hit 1 bulb → +${potentialWin.toFixed(2)} CORE`
+        : `Trúng 1 bóng → Ăn ${potentialWin.toFixed(2)} CORE`;
+      const unitLabel = currentLang === 'en' ? 'Stake per bulb:' : 'Mức cược / mỗi bóng:';
+      const btnText = currentLang === 'en'
+        ? `⚡ Spin (${count} bulbs • Total ${totalBet.toFixed(2)} CORE)`
+        : `⚡ Quay Đèn (${count} bóng • Tổng ${totalBet.toFixed(2)} CORE)`;
+
+      container.innerHTML = `
+        <div class="rounded-2xl bg-stone-950/90 border border-amber-700/40 p-3 max-w-[430px] mx-auto">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold mb-2">
+            <span class="text-amber-300">${topLeft}</span>
+            <span class="text-emerald-300">${topRight}</span>
+          </div>
+
+          <div class="mb-2.5 p-2 rounded-xl bg-stone-900/90 border border-stone-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-bold text-stone-300">${unitLabel}</span>
+              <div class="flex items-center gap-1">
+                <input type="number" min="0.01" step="0.1" value="${unitBet}"
+                  onchange="setLightsUnitBet(this.value)"
+                  class="w-20 rounded-lg bg-stone-950 border border-amber-500/50 px-2 py-0.5 text-xs font-extrabold text-amber-200 text-right focus:outline-none" />
+                <span class="text-[11px] text-stone-400">CORE</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex gap-1">
+                ${presets.map(p => `
+                  <button type="button" onclick="setLightsUnitBet(${p})"
+                    class="px-2 py-0.5 rounded text-[11px] font-extrabold ${Math.abs(unitBet - p) < 1e-6 ? 'bg-amber-500 text-stone-950' : 'bg-stone-800 text-stone-200 hover:bg-stone-700'}">
+                    ${p}
+                  </button>
+                `).join('')}
+              </div>
+              <button type="button" onclick="clearBulbsToOne()" class="text-[11px] text-amber-400 hover:underline">
+                ${currentLang === 'en' ? 'Reset' : 'Chọn lại 1 bóng'}
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 mb-3">
+            ${Array.from({ length: 12 }, (_, idx) => idx + 1).map(num => {
+              const isSel = selectedBulbs.includes(num);
+              const isWin = winningBulb === num;
+              return `
+                <button onclick="toggleBulbSelection(${num})"
+                  class="py-2.5 rounded-xl border font-extrabold text-sm flex flex-col items-center transition ${isWin
+                    ? 'bg-amber-400 text-stone-950 border-white scale-105 shadow-lg'
+                    : isSel
+                      ? 'bg-amber-500/30 border-amber-400 text-amber-100 shadow-inner'
+                      : 'bg-stone-900 border-stone-700 text-stone-400 hover:border-amber-500/50'}">
+                  <span>${isSel ? '🔆' : '💡'}</span>
+                  <span class="mt-0.5">${num}</span>
+                  ${isSel ? `<span class="text-[10px] text-amber-300 font-bold">${unitBet}</span>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <button ${spinning ? 'disabled' : ''} onclick="spinLightsGame()"
+            class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 font-extrabold text-xs sm:text-sm text-stone-950">
+            ${btnText}
+          </button>
+        </div>
+      `;
+    }
+
+    function spinLightsGame() {
+      if (state.lights.spinning) return;
+      const { selectedBulbs, unitBet } = state.lights;
+      if (!selectedBulbs || selectedBulbs.length === 0) {
+        showToast('Hãy chọn ít nhất 1 bóng đèn.', 'warn');
+        return;
+      }
+
+      const totalBet = Number((selectedBulbs.length * unitBet).toFixed(4));
+      if (totalBet > getActiveBalance()) {
+        showToast('Số dư không đủ', 'warn');
+        showToast(`Tổng cược ${totalBet.toFixed(2)} CORE vượt số dư ví — hãy giảm số bóng hoặc mức cược.`, 'info');
+        return;
+      }
+
+      if (totalBet > 0) adjustBalance(-totalBet);
+      state.lights.spinning = true;
+
+      let steps = 0;
+      const iv = setInterval(() => {
+        state.lights.winningBulb = Math.floor(Math.random() * 12) + 1;
+        renderCurrentGame();
+        steps++;
+        if (steps >= 14) {
+          clearInterval(iv);
+          const winNum = Math.floor(Math.random() * 12) + 1;
+          state.lights.winningBulb = winNum;
+          state.lights.spinning = false;
+          renderCurrentGame();
+
+          const hit = selectedBulbs.includes(winNum);
+          appendMoveHistory(`12 Bulbs: [${selectedBulbs.join(',')}] → #${winNum}`);
+          if (hit) {
+            const prize = Number((unitBet * 10).toFixed(2));
+            if (prize > 0) adjustBalance(prize);
+            playWinSound();
+            openResultModal({
+              icon: '🔆',
+              title: currentLang === 'en' ? 'Bulb Hit x10!' : 'Trúng Bóng Đèn x10!',
+              subtitle: `Bóng về: #${winNum} (trong dàn [${selectedBulbs.join(', ')}])`,
+              payoutText: `+${prize.toFixed(2)} CORE!`
+            });
+          } else {
+            playLoseSound();
+            openResultModal({
+              icon: '💡',
+              title: currentLang === 'en' ? 'Missed' : 'Chưa Trúng Bóng Đèn',
+              subtitle: `Bóng về: #${winNum} (đã chọn [${selectedBulbs.join(', ')}])`,
+              payoutText: totalBet > 0 ? `-${totalBet.toFixed(2)} CORE.` : '0 CORE'
+            });
+          }
+        }
+      }, 85);
+    }
+
+    // --- 14. ĐUA THỎ (PHÂN BIỆT RÕ THỎ TRẮNG / THỎ NÂU / THỎ VÀNG) ---
+    function initRabbit() {
+      state.rabbit = { pos: [0, 0, 0], racing: false, winnerIdx: null, chosenIdx: 0 };
+    }
+
+    function renderRabbit(container) {
+      const { pos, racing, chosenIdx } = state.rabbit;
+      const bet = getCurrentGameStake();
+
+      const rabbits = [
+        {
+          name: currentLang === 'en' ? 'White (#1)' : 'Thỏ Trắng (#1)',
+          badgeClass: 'bg-slate-100 text-slate-900 border-white',
+          btnSelected: 'bg-slate-100/20 border-slate-100 text-slate-100 ring-1 ring-white/60',
+          barGradient: 'from-slate-200 to-white',
+          avatarBg: 'bg-slate-100 text-slate-900 ring-2 ring-white'
+        },
+        {
+          name: currentLang === 'en' ? 'Brown (#2)' : 'Thỏ Nâu (#2)',
+          badgeClass: 'bg-amber-800 text-amber-100 border-amber-500',
+          btnSelected: 'bg-amber-800/45 border-amber-500 text-amber-200 ring-1 ring-amber-400/70',
+          barGradient: 'from-amber-800 via-amber-700 to-orange-500',
+          avatarBg: 'bg-amber-800 text-amber-100 ring-2 ring-amber-500'
+        },
+        {
+          name: currentLang === 'en' ? 'Gold (#3)' : 'Thỏ Vàng (#3)',
+          badgeClass: 'bg-yellow-400 text-stone-950 border-yellow-200',
+          btnSelected: 'bg-yellow-400/25 border-yellow-300 text-yellow-200 ring-1 ring-yellow-300/80',
+          barGradient: 'from-yellow-500 via-yellow-400 to-amber-300',
+          avatarBg: 'bg-yellow-400 text-stone-950 ring-2 ring-yellow-200'
+        }
+      ];
+
+      const startBtnText = currentLang === 'en'
+        ? `🐇 Start Race (Bet ${bet.toFixed(2)} → Win ${(bet * 3).toFixed(2)} CORE)`
+        : `🐇 Xuất Phát Đua Thỏ (Cược ${bet.toFixed(2)} CORE → Ăn ${(bet * 3).toFixed(2)} CORE)`;
+
+      container.innerHTML = `
+        <div class="rounded-2xl bg-stone-950/90 border border-amber-700/40 p-3 max-w-[430px] mx-auto">
+          <div class="grid grid-cols-3 gap-1.5 mb-3">
+            ${rabbits.map((rb, idx) => `
+              <button onclick="chooseRabbit(${idx})"
+                class="py-2 px-1.5 rounded-xl text-xs font-extrabold border flex flex-col items-center gap-1 transition ${chosenIdx === idx
+                  ? rb.btnSelected
+                  : 'bg-stone-900 border-stone-700 text-stone-400 hover:border-stone-500'}">
+                <span class="w-7 h-7 rounded-full flex items-center justify-center text-base ${rb.avatarBg}">🐇</span>
+                <span>${rb.name}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="space-y-2 mb-3">
+            ${rabbits.map((rb, idx) => {
+              const pct = Math.min(100, Math.round((pos[idx] / 10) * 100));
+              return `
+                <div class="p-2.5 rounded-xl bg-stone-900 border border-stone-800">
+                  <div class="flex items-center justify-between text-[11px] font-bold mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border ${rb.badgeClass}">
+                      🐇 ${rb.name}
+                    </span>
+                    <span class="text-stone-300">${pos[idx]}/10</span>
+                  </div>
+                  <div class="w-full h-3 rounded-full bg-stone-800 overflow-hidden p-0.5">
+                    <div class="h-full rounded-full bg-gradient-to-r ${rb.barGradient} transition-all duration-150" style="width:${Math.max(6, pct)}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <button ${racing ? 'disabled' : ''} onclick="startRabbitRace()"
+            class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 font-extrabold text-xs sm:text-sm text-stone-950">
+            ${startBtnText}
+          </button>
+        </div>
+      `;
+    }
+
+    function chooseRabbit(idx) {
+      if (state.rabbit.racing) return;
+      state.rabbit.chosenIdx = idx;
+      playMoveSound();
+      renderCurrentGame();
+    }
+
+    function startRabbitRace() {
+      if (state.rabbit.racing) return;
+      const bet = getCurrentGameStake();
+      if (bet > 0 && !validateBetAgainstBalance(bet, 3)) return;
+
+      if (bet > 0) adjustBalance(-bet);
+      state.rabbit.pos = [0, 0, 0];
+      state.rabbit.racing = true;
+
+      const labelNames = currentLang === 'en'
+        ? ['White (#1)', 'Brown (#2)', 'Gold (#3)']
+        : ['Thỏ Trắng (#1)', 'Thỏ Nâu (#2)', 'Thỏ Vàng (#3)'];
+
+      const iv = setInterval(() => {
+        for (let i = 0; i < 3; i++) {
+          state.rabbit.pos[i] = Math.min(10, state.rabbit.pos[i] + (Math.random() < 0.65 ? 1 : 0));
+        }
+        renderCurrentGame();
+        const winIdx = state.rabbit.pos.findIndex(p => p >= 10);
+        if (winIdx !== -1) {
+          clearInterval(iv);
+          state.rabbit.racing = false;
+          appendMoveHistory(`Đua Thỏ: ${labelNames[winIdx]}`);
+
+          if (winIdx === state.rabbit.chosenIdx) {
+            const prize = Number((bet * 3).toFixed(2));
+            if (prize > 0) adjustBalance(prize);
+            playWinSound();
+            openResultModal({
+              icon: '🐇',
+              title: currentLang === 'en' ? 'Winner x3!' : 'Thắng Đua Thỏ x3!',
+              subtitle: labelNames[winIdx],
+              payoutText: `+${prize.toFixed(2)} CORE!`
+            });
+          } else {
+            playLoseSound();
+            openResultModal({
+              icon: '🐇',
+              title: `${labelNames[winIdx]} Về Nhất`,
+              subtitle: `Bạn chọn: ${labelNames[state.rabbit.chosenIdx]}`,
+              payoutText: bet > 0 ? `-${bet.toFixed(2)} CORE.` : '0 CORE'
+            });
+          }
+        }
+      }, 170);
+    }
+
+    function getCurrentGameStake() {
+      if (state.activeRoom && state.activeRoom.bet > 0) return state.activeRoom.bet;
+      if (state.playMode === 'ai') {
+        const v = parseFloat(document.getElementById('aiBetInput')?.value || '0');
+        return isNaN(v) ? 0 : Math.max(0, v);
+      }
+      const b = parseFloat(document.getElementById('betAmountInput')?.value || '0.1');
+      return isNaN(b) ? 0.1 : Math.max(0, b);
+    }
+
+    // =========================================================================
+    // AI TỰ ĐỘNG ĐI NƯỚC HỢP LỆ KHI Ở CHẾ ĐỘ ĐẤU MÁY
+    // =========================================================================
+    function scheduleAiTurn() {
+      const delay = state.aiDifficulty === 1 ? 650 : state.aiDifficulty === 2 ? 480 : 350;
+      state.aiTimeoutId = setTimeout(() => {
+        if (state.gameOver || state.turn !== 'black' || state.playMode !== 'ai') return;
+        runAiMoveForCurrentGame();
+      }, delay);
+    }
+
+    function runAiMoveForCurrentGame() {
+      if (state.gameType === 'caro') {
+        const size = state.caro.size;
+        const empties = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) if (!state.caro.board[r][c]) empties.push([r, c]);
+        }
+        if (empties.length > 0) {
+          const [r, c] = empties[Math.floor(Math.random() * empties.length)];
+          state.caro.board[r][c] = 'O';
+          state.lastMove = { r, c };
+          playMoveSound();
+          appendMoveHistory(`AI O (${r + 1},${c + 1})`);
+          if (checkCaroWin(state.caro.board, r, c, 'O')) {
+            finishMatch('black', 'AI O x5!');
+            return;
+          }
+        }
+        switchTurn();
+        renderCurrentGame();
+        return;
+      }
+
+      if (state.gameType === 'xiangqi') {
+        const moves = [];
+        const b = state.xiangqi.board;
+        for (let r1 = 0; r1 < 10; r1++) {
+          for (let c1 = 0; c1 < 9; c1++) {
+            if (!b[r1][c1] || b[r1][c1].side !== 'black') continue;
+            for (let r2 = 0; r2 < 10; r2++) {
+              for (let c2 = 0; c2 < 9; c2++) {
+                if (isValidXiangqiMove(b, r1, c1, r2, c2)) {
+                  moves.push({ r1, c1, r2, c2, cap: b[r2][c2] });
+                }
+              }
+            }
+          }
+        }
+        if (moves.length > 0) {
+          const capMoves = moves.filter(m => m.cap);
+          const pick = capMoves.length > 0 && state.aiDifficulty >= 2
+            ? capMoves[Math.floor(Math.random() * capMoves.length)]
+            : moves[Math.floor(Math.random() * moves.length)];
+          const p = b[pick.r1][pick.c1];
+          b[pick.r2][pick.c2] = p;
+          b[pick.r1][pick.c1] = null;
+          state.lastMove = pick;
+          if (pick.cap) playCaptureSound();
+          else playMoveSound();
+          appendMoveHistory(`AI ${XQ_LABELS.black[p.type]} (${pick.r1 + 1},${pick.c1 + 1}) → (${pick.r2 + 1},${pick.c2 + 1})`);
+          if (pick.cap && pick.cap.type === 'K') {
+            finishMatch('black', 'AI captured General!');
+            return;
+          }
+        }
+        switchTurn();
+        renderCurrentGame();
+        return;
+      }
+
+      if (state.gameType === 'chess') {
+        const moves = [];
+        const b = state.chess.board;
+        for (let r1 = 0; r1 < 8; r1++) {
+          for (let c1 = 0; c1 < 8; c1++) {
+            if (!b[r1][c1] || b[r1][c1].side !== 'b') continue;
+            for (let r2 = 0; r2 < 8; r2++) {
+              for (let c2 = 0; c2 < 8; c2++) {
+                if (isValidChessMove(b, r1, c1, r2, c2)) {
+                  moves.push({ r1, c1, r2, c2, cap: b[r2][c2] });
+                }
+              }
+            }
+          }
+        }
+        if (moves.length > 0) {
+          const pick = moves[Math.floor(Math.random() * moves.length)];
+          const p = b[pick.r1][pick.c1];
+          b[pick.r2][c2] = p;
+          b[pick.r1][pick.c1] = null;
+          if (pick.cap) playCaptureSound();
+          else playMoveSound();
+          appendMoveHistory(`AI Chess (${pick.r1 + 1},${pick.c1 + 1}) → (${pick.r2 + 1},${pick.c2 + 1})`);
+          if (pick.cap && pick.cap.type === 'K') {
+            finishMatch('black', 'AI captured King!');
+            return;
+          }
+        }
+        switchTurn();
+        renderCurrentGame();
+        return;
+      }
+
+      if (state.gameType === 'ludo') {
+        const roll = Math.floor(Math.random() * 6) + 1;
+        state.ludo.dice = roll;
+        state.ludo.bluePos = Math.min(20, state.ludo.bluePos + roll);
+        playMoveSound();
+        appendMoveHistory(`AI Ludo +${roll}`);
+        if (state.ludo.bluePos >= 20) {
+          finishMatch('black', 'AI reached 20!');
+          return;
+        }
+        switchTurn();
+        renderCurrentGame();
+        return;
+      }
+
+      appendMoveHistory('AI turn complete');
+      switchTurn();
+      renderCurrentGame();
+    }
+
+    // =========================================================================
+    // KHỞI CHẠY LẦN ĐẦU
+    // =========================================================================
+    seedInitialRooms();
+    initCurrentGameState();
+    updateWalletUI();
+    refreshHouseVaultBalance();
+    renderLobby();
+    renderCurrentGame();
+    updateStatusBar();
+  </script>
+</body>
+</html>
